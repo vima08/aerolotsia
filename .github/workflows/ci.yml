@@ -49,9 +49,32 @@ jobs:
         with:
           path: dist
 
+  firebase:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:firebase
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: firebase-report
+          path: |
+            playwright-report
+            *-debug.log
+
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [check, build]
+    needs: [check, build, firebase]
     runs-on: ubuntu-latest
     permissions:
       pages: write
