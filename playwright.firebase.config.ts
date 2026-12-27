@@ -11,7 +11,8 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { ...device, baseURL, trace: 'retain-on-failure' },
+  // Browsers without a window draw the drifting clouds on the processor, so only some tests move.
+  use: { ...device, baseURL, trace: 'retain-on-failure', contextOptions: { reducedMotion: 'reduce' } },
   webServer: {
     command: 'npm run preview -- --outDir dist-emulator --port 4174 --strictPort',
     url: baseURL,

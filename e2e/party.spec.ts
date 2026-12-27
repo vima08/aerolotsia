@@ -29,13 +29,17 @@ test('two players finish a game, with reloads on the way', async ({ context }) =
   for (const phone of phones) await expect(phone.getByRole('region', { name: 'Выбор контрактов' })).toBeVisible()
 })
 
-test('any device may reload right after any press', async ({ context }) => {
-  test.setTimeout(120_000)
-  const { table, phones } = await startParty(context, ['Аня', 'Боря'])
-  await chooseContracts(phones)
-  const { reloads } = await playWithReloads(table, phones, 11)
-  expect(reloads).toBeGreaterThan(15)
-  await expectSameResults([table, ...phones])
+test.describe('with animations', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+
+  test('any device may reload right after any press', async ({ context }) => {
+    test.setTimeout(120_000)
+    const { table, phones } = await startParty(context, ['Аня', 'Боря'])
+    await chooseContracts(phones)
+    const { reloads } = await playWithReloads(table, phones, 11)
+    expect(reloads).toBeGreaterThan(15)
+    await expectSameResults([table, ...phones])
+  })
 })
 
 test('three players start together, and a fourth has no seat', async ({ context }) => {

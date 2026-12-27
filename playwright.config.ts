@@ -10,7 +10,8 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL, trace: 'on-first-retry' },
+  // Browsers without a window draw the drifting clouds on the processor, so only some tests move.
+  use: { baseURL, trace: 'on-first-retry', contextOptions: { reducedMotion: 'reduce' } },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 } } },
   ],

@@ -46,17 +46,21 @@ test('a table and two phones finish a game over the network', async ({ browser }
   expect(failures.flat()).toEqual([])
 })
 
-test('any device may reload right after any press', async ({ browser }) => {
-  test.setTimeout(240_000)
-  const [host, first, second] = await Promise.all([1, 2, 3].map(() => browser.newContext()))
-  if (!host || !first || !second) throw new Error('No contexts')
-  const { table, code } = await openTable(host, NETWORK)
-  const phones = [await sitDown(first, code, 'Аня', NETWORK), await sitDown(second, code, 'Боря', NETWORK)]
-  await table.getByRole('button', { name: 'Начать партию' }).click()
-  await chooseContracts(phones)
-  const { reloads } = await playWithReloads(table, phones, 5)
-  expect(reloads).toBeGreaterThan(15)
-  await expectSameResults([table, ...phones])
+test.describe('with animations', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+
+  test('any device may reload right after any press', async ({ browser }) => {
+    test.setTimeout(240_000)
+    const [host, first, second] = await Promise.all([1, 2, 3].map(() => browser.newContext()))
+    if (!host || !first || !second) throw new Error('No contexts')
+    const { table, code } = await openTable(host, NETWORK)
+    const phones = [await sitDown(first, code, 'Аня', NETWORK), await sitDown(second, code, 'Боря', NETWORK)]
+    await table.getByRole('button', { name: 'Начать партию' }).click()
+    await chooseContracts(phones)
+    const { reloads } = await playWithReloads(table, phones, 5)
+    expect(reloads).toBeGreaterThan(15)
+    await expectSameResults([table, ...phones])
+  })
 })
 
 /** What Safari on iPhone did to a sleeping page: the sign-in saved in IndexedDB disappeared. */
