@@ -148,8 +148,28 @@
   font-size: clamp(16px, 1.4vw, 28px);
 }
 
+.qr {
+  justify-self: center;
+  width: min(34vh, 80vw);
+  border-radius: 12px;
+}
+
+.offline {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2;
+  margin: 0;
+  padding: 12px;
+  background: var(--coral);
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 600;
+  text-align: center;
+}
+
 .room-code {
-  font-size: clamp(64px, 10vw, 160px);
+  font-size: clamp(64px, 8vw, 130px);
+  line-height: 1;
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
 }

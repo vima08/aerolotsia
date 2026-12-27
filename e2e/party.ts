@@ -10,20 +10,24 @@ export function trackFailures(page: Page) {
   return failures
 }
 
-export async function openTable(context: BrowserContext) {
+/** `?local` keeps the game inside one browser; an empty query uses the network. */
+export const LOCAL = '?local'
+export const NETWORK = ''
+
+export async function openTable(context: BrowserContext, query = LOCAL) {
   const table = await context.newPage()
   await table.setViewportSize({ width: 1920, height: 1080 })
-  await table.goto('./#/table')
+  await table.goto(`./${query}#/table`)
   await table.getByRole('button', { name: 'Создать партию' }).click()
   const code = (await table.getByTestId('room-code').innerText()).trim()
   expect(code).toMatch(/^\d{6}$/)
   return { table, code }
 }
 
-export async function sitDown(context: BrowserContext, code: string, name: string) {
+export async function sitDown(context: BrowserContext, code: string, name: string, query = LOCAL) {
   const phone = await context.newPage()
   await phone.setViewportSize({ width: 390, height: 844 })
-  await phone.goto('./#/hand')
+  await phone.goto(`./${query}#/hand`)
   await phone.getByLabel('Код со стола').fill(code)
   await phone.getByRole('button', { name: 'Войти' }).click()
   await phone.getByLabel('Ваше имя').fill(name)

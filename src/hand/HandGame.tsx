@@ -19,7 +19,7 @@ interface Props {
   game: PublicView
   rev: number
   own: PrivateSnapshot
-  tableOnline: boolean
+  link: 'ready' | 'no-table' | 'offline'
 }
 
 function ActionButton({ blocked, onClick, children }: { blocked: Reason | null; onClick: () => void; children: ReactNode }) {
@@ -39,11 +39,12 @@ function availability({ blocked, cost }: RouteOption): number {
   return cost === null ? 2 : 1
 }
 
-export function HandGame({ room, seats, game, rev, own, tableOnline }: Props) {
+export function HandGame({ room, seats, game, rev, own, link }: Props) {
   const { view, reply } = own
   const { hand, contracts, offer, options } = view
   const [panel, setPanel] = useState<Panel | null>(null)
   const [sentId, setSentId] = useState<string | null>(null)
+  const [undelivered, setUndelivered] = useState(false)
 
   const answered = sentId !== null && reply?.intentId === sentId
   const busy = sentId !== null && !answered
@@ -53,10 +54,24 @@ export function HandGame({ room, seats, game, rev, own, tableOnline }: Props) {
     const intentId = randomId()
     setSentId(intentId)
     setPanel(null)
-    void room.sendIntent({ intentId, expectedRev: rev, action })
+    setUndelivered(false)
+    room.sendIntent({ intentId, expectedRev: rev, action }).catch((error: unknown) => {
+      console.error(error)
+      setSentId(null)
+      setUndelivered(true)
+    })
   }
 
   if (game.result) return <Results result={game.result} seats={seats} />
+
+  const statusText = () => {
+    if (link === 'offline') return 'Нет связи'
+    if (link === 'no-table') return 'Ждём стол'
+    if (busy) return 'Отправляем…'
+    if (myTurn) return `Ваш ход, действий: ${game.turn?.actionsLeft}`
+    if (game.phase === 'setup') return offer ? 'Выберите контракты' : 'Ждём остальных'
+    return `Ходит ${mover}`
+  }
 
   const myTurn = game.turn?.playerId === view.playerId
   const mover = game.turn && (seats[game.turn.playerId]?.name ?? 'Игрок')
@@ -88,27 +103,17 @@ export function HandGame({ room, seats, game, rev, own, tableOnline }: Props) {
           Раунд {game.round}/{game.rounds}
         </span>
         <strong role="status">
-          {!tableOnline
-            ? 'Ждём стол'
-            : busy
-              ? 'Отправляем…'
-              : myTurn
-                ? `Ваш ход, действий: ${game.turn?.actionsLeft}`
-                : game.phase === 'setup'
-                  ? offer
-                    ? 'Выберите контракты'
-                    : 'Ждём остальных'
-                  : `Ходит ${mover}`}
+          {statusText()}
         </strong>
       </header>
-      {refusal && (
+      {(refusal ?? undelivered) && (
         <p className="error" role="alert">
-          {REFUSAL_TEXT[refusal]}
+          {refusal ? REFUSAL_TEXT[refusal] : 'Стол не получил это действие, попробуйте ещё раз'}
         </p>
       )}
 
       {/* The keys drop a half-made choice whenever the table changes. */}
-      <fieldset className="hand-controls" disabled={busy || !tableOnline}>
+      <fieldset className="hand-controls" disabled={busy || link !== 'ready'}>
         {offer && <ContractChoice key={offer.contracts.join()} offer={offer} onSend={send} />}
         {route && routeOption && (
           <RoutePanel key={`${route.id}-${rev}`} route={route} option={routeOption} hand={hand} onSend={send} onClose={() => setPanel(null)} />

@@ -1,0 +1,47 @@
+import { expect, test } from '@playwright/test'
+import { NETWORK, chooseContracts, findMover, openTable, playTurn, sitDown, trackFailures } from '../e2e/party.ts'
+
+test('a table and two phones finish a game over the network', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const [host, first, second, stranger] = await Promise.all([1, 2, 3, 4].map(() => browser.newContext()))
+  if (!host || !first || !second || !stranger) throw new Error('No contexts')
+
+  const { table, code } = await openTable(host, NETWORK)
+  await expect(table.getByRole('img', { name: 'QR-код для входа с телефона' })).toBeVisible()
+  const phones = [await sitDown(first, code, 'Аня', NETWORK), await sitDown(second, code, 'Боря', NETWORK)]
+  const failures = [table, ...phones].map(trackFailures)
+  await table.getByRole('button', { name: 'Начать партию' }).click()
+  await chooseContracts(phones)
+
+  await test.step('nobody else can run the table', async () => {
+    const page = await stranger.newPage()
+    await page.goto(`./#/table?room=${code}`)
+    await expect(page.getByRole('heading', { name: 'Этот стол открыт в другом браузере' })).toBeVisible()
+  })
+
+  for (let turn = 0; turn < 12; turn++) {
+    const mover = await findMover(phones)
+    if (turn === 2) {
+      await table.goto('about:blank')
+      await expect(mover.getByRole('status')).toHaveText('Ждём стол')
+      await table.goBack()
+      await expect(mover.getByRole('status')).toHaveText(/^Ваш ход/)
+    }
+    if (turn === 5) {
+      const cards = await mover.getByRole('heading', { name: /^Груз/ }).innerText()
+      await mover.reload()
+      await expect(mover.getByRole('heading', { name: /^Груз/ })).toHaveText(cards)
+      await expect(mover.getByRole('status')).toHaveText(/^Ваш ход/)
+    }
+    await playTurn(mover)
+  }
+
+  const results = await Promise.all(
+    [table, ...phones].map(async (page) => {
+      await expect(page.getByRole('heading', { name: /победа/i })).toBeVisible()
+      return page.getByRole('region', { name: 'Итоги' }).innerText()
+    }),
+  )
+  expect(new Set(results).size).toBe(1)
+  expect(failures.flat()).toEqual([])
+})

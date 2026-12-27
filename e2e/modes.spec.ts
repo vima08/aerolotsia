@@ -17,7 +17,7 @@ function trackRequests(page: Page) {
 
 test('table opens by direct link and survives a reload', async ({ page }) => {
   const failures = trackFailures(page)
-  await page.goto('./#/table')
+  await page.goto('./?local#/table')
   await expect(page.getByRole('heading', { name: 'Стол' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Стол' })).toBeVisible()
@@ -30,7 +30,7 @@ test.describe('on a phone', () => {
   test('hand opens by direct link without table code or art', async ({ page }) => {
     const failures = trackFailures(page)
     const urls = trackRequests(page)
-    await page.goto('./#/hand')
+    await page.goto('./?local#/hand')
     await expect(page.getByRole('heading', { name: 'Рука' })).toBeVisible()
     await page.waitForLoadState('networkidle')
 
@@ -40,7 +40,7 @@ test.describe('on a phone', () => {
   })
 
   test('home links have comfortable tap targets and switch modes', async ({ page }) => {
-    await page.goto('./')
+    await page.goto('./?local')
     const hand = page.getByRole('link', { name: 'Рука' })
     expect((await hand.boundingBox())?.height).toBeGreaterThanOrEqual(44)
     await hand.click()

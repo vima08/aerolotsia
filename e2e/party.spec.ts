@@ -44,7 +44,7 @@ test('three players start together, and a fourth has no seat', async ({ context 
   await findMover(phones)
 
   const late = await context.newPage()
-  await late.goto(`./#/hand?room=${code}`)
+  await late.goto(`./?local#/hand?room=${code}`)
   await expect(late.getByRole('heading', { name: 'Партия уже идёт' })).toBeVisible()
 })
 
@@ -73,7 +73,7 @@ test('only one tab runs the table', async ({ context }) => {
   const { table, code, phones } = await startParty(context, ['Аня', 'Боря'])
   await chooseContracts(phones)
   const second = await context.newPage()
-  await second.goto(`./#/table?room=${code}`)
+  await second.goto(`./?local#/table?room=${code}`)
   await second.getByRole('button', { name: 'Перехватить управление' }).click()
   await expect(second.getByRole('heading', { name: /Раунд 1 из 6/ })).toBeVisible()
   await expect(table.getByRole('heading', { name: 'Этот стол открыт в другой вкладке' })).toBeVisible()
@@ -81,8 +81,8 @@ test('only one tab runs the table', async ({ context }) => {
 })
 
 test('a wrong code is explained', async ({ page }) => {
-  await page.goto('./#/hand?room=000000')
+  await page.goto('./?local#/hand?room=000000')
   await expect(page.getByText('Партия 000000 не найдена.')).toBeVisible()
-  await page.goto('./#/table?room=000000')
+  await page.goto('./?local#/table?room=000000')
   await expect(page.getByRole('heading', { name: 'Партия 000000 не найдена' })).toBeVisible()
 })

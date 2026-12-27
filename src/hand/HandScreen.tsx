@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react'
+import { use, useEffect, useMemo } from 'react'
 import { prototypeBalance } from '../content/balance.ts'
-import { transport } from '../net/index.ts'
+import { connecting } from '../net/index.ts'
 import { readPrivateSnapshot, readPublicView } from '../net/schema.ts'
+import { SCHEMA_VERSION, type Transport } from '../net/transport.ts'
 import { CompanyBadge } from '../shared/companies.tsx'
 import { useWatch } from '../shared/hooks.ts'
 import { HandGame } from './HandGame.tsx'
@@ -17,8 +18,9 @@ function Notice({ title, children }: { title: string; children?: React.ReactNode
   )
 }
 
-function HandRoom({ code }: { code: string }) {
-  const room = useMemo(() => transport.playerRoom(code), [code])
+function HandRoom({ transport, code }: { transport: Transport; code: string }) {
+  const room = useMemo(() => transport.playerRoom(code), [transport, code])
+  const connected = useWatch(transport.watchConnected) ?? false
   const meta = useWatch(room.watchMeta)
   const seats = useWatch(room.watchSeats)
   const publicNode = useWatch(room.watchPublic)
@@ -34,11 +36,21 @@ function HandRoom({ code }: { code: string }) {
     return <p className="screen">Загрузка…</p>
   }
   if (meta === null) return <CodeForm missing={code} />
+  if (meta.schemaVersion !== SCHEMA_VERSION) {
+    return (
+      <Notice title="Нужно обновить страницу">
+        <p>На столе и на телефоне разные версии игры. Обновите страницу на обоих экранах.</p>
+        <button className="button" type="button" onClick={() => window.location.reload()}>
+          Обновить
+        </button>
+      </Notice>
+    )
+  }
 
   if (seat && game && own && privateNode) {
     return (
       <main className="hand">
-        <HandGame room={room} seats={seats} game={game} rev={privateNode.rev} own={own} tableOnline={meta.hostOnline} />
+        <HandGame room={room} seats={seats} game={game} rev={privateNode.rev} own={own} link={!connected ? 'offline' : meta.hostOnline ? 'ready' : 'no-table'} />
       </main>
     )
   }
@@ -63,7 +75,7 @@ function HandRoom({ code }: { code: string }) {
   return (
     <Notice title={seat.name}>
       <CompanyBadge color={seat.color} width={160} />
-      <p role="status">{meta.hostOnline ? 'Вы за столом. Ждём начала партии.' : 'Ждём стол'}</p>
+      <p role="status">{!connected ? 'Нет связи' : meta.hostOnline ? 'Вы за столом. Ждём начала партии.' : 'Ждём стол'}</p>
       <button className="button button-quiet" type="button" onClick={() => void room.leaveSeat()}>
         Встать из-за стола
       </button>
@@ -72,5 +84,6 @@ function HandRoom({ code }: { code: string }) {
 }
 
 export default function HandScreen({ room }: { room: string | null }) {
-  return room === null ? <CodeForm /> : <HandRoom key={room} code={room} />
+  const transport = use(connecting)
+  return room === null ? <CodeForm /> : <HandRoom key={room} transport={transport} code={room} />
 }
