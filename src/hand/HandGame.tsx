@@ -10,6 +10,7 @@ import { CARDS, CARGO, REFUSAL_TEXT, cardsText, findContract, findRoute, pathNam
 import { Results } from '../shared/Results.tsx'
 import { WindAxis } from '../shared/WindAxis.tsx'
 import { ContractChoice, DiscardPanel, RoutePanel, VanePanel } from './panels.tsx'
+import { useArrivals } from './useArrivals.ts'
 import { isWaiting, type SentIntent } from './waiting.ts'
 
 type Panel = { type: 'route'; id: string } | { type: 'vane' } | { type: 'discard' }
@@ -43,6 +44,7 @@ function availability({ blocked, cost }: RouteOption): number {
 export function HandGame({ room, seats, game, rev, own, link }: Props) {
   const { view, reply } = own
   const { hand, contracts, offer, options } = view
+  const controls = useArrivals(view)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [sent, setSent] = useState<SentIntent | null>(null)
   const [undelivered, setUndelivered] = useState(false)
@@ -113,7 +115,7 @@ export function HandGame({ room, seats, game, rev, own, link }: Props) {
       )}
 
       {/* The keys drop a half-made choice whenever the table changes. */}
-      <fieldset className="hand-controls" disabled={busy || link !== 'ready'}>
+      <fieldset ref={controls} className="hand-controls" disabled={busy || link !== 'ready'}>
         {offer && <ContractChoice key={offer.contracts.join()} offer={offer} onSend={send} />}
         {route && routeOption && (
           <RoutePanel key={`${route.id}-${rev}`} route={route} option={routeOption} hand={hand} onSend={send} onClose={() => setPanel(null)} />
@@ -140,7 +142,7 @@ export function HandGame({ room, seats, game, rev, own, link }: Props) {
             {contracts.map(({ id, completion }) => {
               const contract = findContract(id)
               return (
-                <li key={id} data-completed={completion !== null}>
+                <li key={id} data-contract={id} data-completed={completion !== null}>
                   <span>{contract ? pathName(contract) : id}</span>
                   <strong>
                     {completion && '✓ '}
