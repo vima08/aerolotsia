@@ -49,6 +49,21 @@ export function createGame(content: Content, playerIds: readonly PlayerId[], see
   }
 }
 
+export function renamePlayer(state: GameState, from: PlayerId, to: PlayerId): GameState {
+  if (!Object.hasOwn(state.players, from)) throw new Error(`Unknown player ${from}`)
+  if (Object.hasOwn(state.players, to) || to === 'public') throw new Error(`The id ${to} is taken`)
+  const rename = (id: PlayerId) => (id === from ? to : id)
+  const next = structuredClone(state)
+  next.playerOrder = next.playerOrder.map(rename)
+  next.players = Object.fromEntries(Object.entries(next.players).map(([id, player]) => [rename(id), player]))
+  next.routes = Object.fromEntries(Object.entries(next.routes).map(([id, owners]) => [id, owners.map(rename)]))
+  if (next.result) {
+    next.result.winners = next.result.winners.map(rename)
+    for (const player of next.result.players) player.playerId = rename(player.playerId)
+  }
+  return next
+}
+
 /** Never changes `state`: a refused action has no effect, an accepted one returns a new state. */
 export function applyAction(content: Content, state: GameState, playerId: PlayerId, action: Action): ApplyResult {
   const reason = checkAction(content, state, playerId, action)

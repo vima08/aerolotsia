@@ -7,6 +7,7 @@ import { CompanyBadge } from '../shared/companies.tsx'
 import { useWatch } from '../shared/hooks.ts'
 import { HandGame } from './HandGame.tsx'
 import { CodeForm, SeatForm } from './JoinForms.tsx'
+import { ReclaimSeat } from './ReclaimSeat.tsx'
 import './hand.css'
 
 function Notice({ title, children }: { title: string; children?: React.ReactNode }) {
@@ -25,6 +26,7 @@ function HandRoom({ transport, code }: { transport: Transport; code: string }) {
   const seats = useWatch(room.watchSeats)
   const publicNode = useWatch(room.watchPublic)
   const privateNode = useWatch(room.watchPrivate)
+  const claim = useWatch(room.watchClaim) ?? null
   const game = useMemo(() => readPublicView(publicNode?.json ?? null), [publicNode])
   const own = useMemo(() => readPrivateSnapshot(privateNode?.json ?? null), [privateNode])
 
@@ -55,15 +57,12 @@ function HandRoom({ transport, code }: { transport: Transport; code: string }) {
     )
   }
 
-  if (game && game.phase !== 'finished') {
-    return (
-      <Notice title="Партия уже идёт">
-        <p>Сесть за стол можно, когда она закончится.</p>
-      </Notice>
-    )
+  const full = Object.keys(seats).length >= prototypeBalance.maxPlayers
+  if (game && !own && (game.phase !== 'finished' || full)) {
+    return <ReclaimSeat room={room} game={game} seats={seats} claim={claim} />
   }
   if (!seat) {
-    if (Object.keys(seats).length >= prototypeBalance.maxPlayers) {
+    if (full) {
       return (
         <Notice title="Мест нет">
           <p>За столом уже {prototypeBalance.maxPlayers} игрока.</p>

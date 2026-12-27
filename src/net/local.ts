@@ -13,6 +13,8 @@ export function createLocalTransport(store: LocalStore, uid: string, page: Event
       public: `${room}/public`,
       private: (id: string) => `${room}/private/${id}`,
       secret: `${room}/secret`,
+      claims: `${room}/claims`,
+      claim: (id: string) => `${room}/claims/${id}`,
       intents: `${room}/intents`,
       intent: (id: string, intentId: string) => `${room}/intents/${id}/${intentId}`,
     }
@@ -68,6 +70,8 @@ export function createLocalTransport(store: LocalStore, uid: string, page: Event
           })
           listener(intents)
         }),
+      watchClaims: (listener) =>
+        store.watch(at.claims, () => listener(Object.fromEntries(store.children(at.claims)))),
       readSecret: () => Promise.resolve(readVersioned(store.read(at.secret))),
       claim: (session) => {
         writeMeta({ hostUid: uid, hostSession: session, hostOnline: true, schemaVersion: SCHEMA_VERSION })
@@ -87,6 +91,10 @@ export function createLocalTransport(store: LocalStore, uid: string, page: Event
           changes[at.private(id)] = value && JSON.stringify(value)
         }
         if (publication.handled) changes[at.intent(publication.handled.uid, publication.handled.intentId)] = null
+        for (const [id, seat] of Object.entries(publication.seats ?? {})) {
+          changes[at.seat(id)] = seat && JSON.stringify(seat)
+        }
+        if (publication.claimedBy !== undefined) changes[at.claim(publication.claimedBy)] = null
         store.update(changes)
         return Promise.resolve(true)
       },
@@ -96,6 +104,10 @@ export function createLocalTransport(store: LocalStore, uid: string, page: Event
       },
       removeSeat: (id) => {
         store.update({ [at.seat(id)]: null })
+        return Promise.resolve()
+      },
+      dropClaim: (id) => {
+        store.update({ [at.claim(id)]: null })
         return Promise.resolve()
       },
     }
@@ -113,6 +125,7 @@ export function createLocalTransport(store: LocalStore, uid: string, page: Event
       watchSeats: watchSeats(at.seats),
       watchPublic: watchValue(at.public, readVersioned),
       watchPrivate: watchValue(at.private(uid), readVersioned),
+      watchClaim: watchValue(at.claim(uid), (value) => value),
       takeSeat: ({ name, color }) => {
         const joinedAt = readSeat(store.read(mine))?.joinedAt ?? Date.now()
         writeSeat({ name, color, online: true, joinedAt })
@@ -120,6 +133,10 @@ export function createLocalTransport(store: LocalStore, uid: string, page: Event
       },
       leaveSeat: () => {
         store.update({ [mine]: null })
+        return Promise.resolve()
+      },
+      claimSeat: (playerId) => {
+        store.update({ [at.claim(uid)]: playerId })
         return Promise.resolve()
       },
       stayOnline: () =>

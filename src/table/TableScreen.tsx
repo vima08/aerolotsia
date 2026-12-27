@@ -116,6 +116,19 @@ function ActiveTable({ transport, room }: { transport: Transport; room: HostRoom
           Нет связи. Партия продолжится, когда интернет вернётся.
         </p>
       )}
+      {Object.entries(snapshot.claims).map(([claimant, playerId]) => (
+        <div key={claimant} className="claim" role="alertdialog" aria-label="Возврат места">
+          <p>
+            Новый телефон просит место игрока <strong>{snapshot.seats[playerId]?.name}</strong>. Это правда он?
+          </p>
+          <button className="button" type="button" onClick={() => void dealer.current?.returnSeat(claimant)}>
+            Вернуть место
+          </button>
+          <button className="button button-quiet" type="button" onClick={() => void room.dropClaim(claimant)}>
+            Отклонить
+          </button>
+        </div>
+      ))}
       {snapshot.game ? (
         <TableGame game={snapshot.game} seats={snapshot.seats} log={log} onNewGame={start} />
       ) : (

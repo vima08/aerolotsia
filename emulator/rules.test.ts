@@ -154,3 +154,37 @@ describe('a player', () => {
     await assertSucceeds(remove(at(emulator.as('host'), 'intents/ann/i1')))
   })
 })
+
+describe('asking for a lost seat', () => {
+  it('is possible for anyone signed in, in their own name and for a real seat', async () => {
+    await assertSucceeds(write('eve', 'claims/eve', 'ann'))
+    await assertSucceeds(write('eve', 'claims/eve', null))
+    await assertFails(write('eve', 'claims/bob', 'ann'))
+    await assertFails(write('eve', 'claims/eve', 'nobody'))
+    await assertFails(write('eve', 'claims/eve', 'ann/name'))
+    await assertFails(set(at(emulator.stranger(), 'claims/eve'), 'ann'))
+  })
+
+  it('is visible to the asking device and the dealer, and only the dealer moves the seat', async () => {
+    await write('eve', 'claims/eve', 'ann')
+    await assertSucceeds(read('eve', 'claims/eve'))
+    await assertSucceeds(read('host', 'claims'))
+    await assertFails(read('ann', 'claims/eve'))
+    await assertFails(read('eve', 'private/ann'))
+    await assertFails(write('host', 'claims/eve', 'bob'))
+
+    const move = {
+      secret: secret(2),
+      public: node(2),
+      'private/ann': null,
+      'private/eve': node(2),
+      'seats/ann': null,
+      'seats/eve': seat(),
+      'claims/eve': null,
+    }
+    await assertFails(update(at(emulator.as('eve')), move))
+    await assertSucceeds(update(at(emulator.as('host')), move))
+    await assertSucceeds(read('eve', 'private/eve'))
+    await assertFails(read('ann', 'private/eve'))
+  })
+})

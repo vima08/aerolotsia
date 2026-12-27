@@ -46,7 +46,14 @@ export interface Publication {
   /** `null` removes the node. */
   private: Record<string, Versioned | null>
   handled?: { uid: string; intentId: string }
+  /** Seats that move together with the step; `null` removes a seat. */
+  seats?: Record<string, Seat | null>
+  /** The device whose claim this step has satisfied. */
+  claimedBy?: string
 }
+
+/** Devices that ask for the seat of a player, by device id. */
+export type Claims = Record<string, string>
 
 export type Unsubscribe = () => void
 /** Reports the current value right away or as soon as it is known, then every change. */
@@ -60,6 +67,7 @@ interface Room {
 
 export interface HostRoom extends Room {
   readonly watchIntents: Watch<PendingIntent[]>
+  readonly watchClaims: Watch<Claims>
   readSecret(): Promise<Versioned | null>
   /** Makes this session the active table, displacing any other one. */
   claim(session: string): Promise<void>
@@ -69,14 +77,19 @@ export interface HostRoom extends Room {
   publish(session: string, publication: Publication): Promise<boolean>
   setSeatColor(uid: string, color: number): Promise<void>
   removeSeat(uid: string): Promise<void>
+  dropClaim(uid: string): Promise<void>
 }
 
 export interface PlayerRoom extends Room {
   readonly uid: string
   readonly watchPublic: Watch<Versioned | null>
   readonly watchPrivate: Watch<Versioned | null>
+  /** The player whose seat this device is asking for. */
+  readonly watchClaim: Watch<string | null>
   takeSeat(seat: { name: string; color: number }): Promise<void>
   leaveSeat(): Promise<void>
+  /** Asks the table for the seat of a player who has lost their sign-in; `null` takes the request back. */
+  claimSeat(playerId: string | null): Promise<void>
   stayOnline(): Unsubscribe
   sendIntent(intent: Intent): Promise<void>
 }

@@ -1,6 +1,6 @@
 import type { Engine, GameEvent, PublicView, Seed } from '../engine/index.ts'
 import { readIntent, readSecretRecord, type PrivateSnapshot, type Refusal, type Reply, type SecretRecord } from '../net/schema.ts'
-import { COMPANY_COUNT, type HostRoom, type PendingIntent, type Seats, type Unsubscribe, type Versioned } from '../net/transport.ts'
+import { COMPANY_COUNT, type Claims, type HostRoom, type PendingIntent, type Publication, type Seats, type Unsubscribe, type Versioned } from '../net/transport.ts'
 
 /** What the table screen gets. Secrets never leave the dealer. */
 export interface TableSnapshot {
@@ -9,6 +9,8 @@ export interface TableSnapshot {
   game: PublicView | null
   /** Public events of the latest step, empty after a reload. */
   events: GameEvent[]
+  /** Devices asking for the seat of a player who has lost their sign-in. */
+  claims: Claims
 }
 
 export interface DealerOptions {
@@ -23,6 +25,8 @@ export interface DealerOptions {
 export interface Dealer {
   /** Deals a new game to everyone seated. Does nothing while a game is running. */
   startGame(): Promise<void>
+  /** Gives the player and their hand to the device that has claimed the seat. */
+  returnSeat(claimant: string): Promise<void>
   /** Resolves when every step known by now has been published. */
   settled(): Promise<void>
   close(): void
@@ -40,12 +44,13 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
   let record: SecretRecord | null = null
   let seats: Seats = {}
   let events: GameEvent[] = []
+  let claims: Claims = {}
   let closed = false
   const subscriptions: Unsubscribe[] = []
   const queued = new Set<string>()
 
   const emit = () => {
-    if (!closed) onChange({ rev, seats, game: record && engine.publicView(record.state), events })
+    if (!closed) onChange({ rev, seats, game: record && engine.publicView(record.state), events, claims })
   }
 
   let queue = Promise.resolve()
@@ -65,7 +70,7 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
   }
 
   /** Publishes the whole step at once and only then makes it current. */
-  async function commit(next: SecretRecord, nextEvents: GameEvent[], handled?: PendingIntent) {
+  async function commit(next: SecretRecord, nextEvents: GameEvent[], extra: Omit<Publication, 'private'> = {}) {
     const nextRev = rev + 1
     const leaving = Object.keys(record?.state.players ?? {}).filter((uid) => !(uid in next.state.players))
     const published = await room.publish(session, {
@@ -75,7 +80,7 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
         ...leaving.map((uid) => [uid, null] as const),
         ...next.state.playerOrder.map((uid) => [uid, privateNode(next, uid, nextRev)] as const),
       ]),
-      ...(handled && { handled: { uid: handled.uid, intentId: handled.intentId } }),
+      ...extra,
     })
     if (!published) return close()
     rev = nextRev
@@ -116,7 +121,17 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
     if (!result.ok) return refuse(pending, result.reason)
     const reply: Reply = { intentId: pending.intentId, refusal: null }
     const next = { ...record, state: result.state, replies: { ...record.replies, [pending.uid]: reply } }
-    await commit(next, result.events, pending)
+    await commit(next, result.events, { handled: { uid: pending.uid, intentId: pending.intentId } })
+  }
+
+  /** Keeps the claims that make sense and turns the others down, so that no phone waits for nothing. */
+  function sortClaims(all: Claims) {
+    const players = record?.state.players ?? {}
+    const valid = ([uid, playerId]: [string, string]) => Object.hasOwn(players, playerId) && !Object.hasOwn(players, uid)
+    claims = Object.fromEntries(Object.entries(all).filter(valid))
+    for (const uid of Object.keys(all)) {
+      if (!Object.hasOwn(claims, uid)) void room.dropClaim(uid).catch(onError)
+    }
   }
 
   /** Two phones may pick the same company at once; the later one gets a free one. */
@@ -157,6 +172,10 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
         separateColors()
         emit()
       }),
+      room.watchClaims((next) => {
+        sortClaims(next)
+        emit()
+      }),
       room.watchIntents((pending) => {
         for (const intent of pending) {
           const key = `${intent.uid}/${intent.intentId}`
@@ -179,6 +198,22 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
         if (record && record.state.phase !== 'finished') return
         const state = engine.createGame({ playerIds: seatOrder(seats), seed: newSeed() })
         await commit({ startRev: rev + 1, state, replies: {} }, [])
+      }),
+    returnSeat: (claimant) =>
+      enqueue(async () => {
+        const playerId = claims[claimant]
+        const seat = playerId === undefined ? undefined : seats[playerId]
+        if (!record || playerId === undefined || !seat) return
+        const { [playerId]: lastReply, ...replies } = record.replies
+        const next: SecretRecord = {
+          ...record,
+          state: engine.renamePlayer(record.state, playerId, claimant),
+          replies: lastReply ? { ...replies, [claimant]: lastReply } : replies,
+        }
+        await commit(next, [], {
+          seats: { [playerId]: null, [claimant]: { ...seat, online: true } },
+          claimedBy: claimant,
+        })
       }),
     settled: () => queue,
     close,

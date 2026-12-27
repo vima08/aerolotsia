@@ -249,3 +249,62 @@ describe('reloading and taking over', () => {
     expect((await table.room.readSecret())?.rev).toBe(5)
   })
 })
+
+describe('a lost seat', () => {
+  /** A phone that has lost its sign-in and asks for the seat of the given player. */
+  async function askFor(table: Table, playerId: string) {
+    const room = table.browser.tab('new').transport.playerRoom(CODE)
+    const seen: { claim: string | null; snapshot: PrivateSnapshot | null; rev: number } = { claim: null, snapshot: null, rev: 0 }
+    room.watchClaim((claim) => (seen.claim = claim))
+    room.watchPrivate((node) => {
+      seen.snapshot = readPrivateSnapshot(node?.json ?? null)
+      seen.rev = node?.rev ?? 0
+    })
+    await room.claimSeat(playerId)
+    return { room, seen }
+  }
+
+  it('returns with the same hand, turn and name once the table agrees', async () => {
+    const { table, mover } = await playingTable()
+    const { hand, contracts } = mover.snapshot().view
+    const seat = table.table.seats[mover.uid]
+    const { room, seen } = await askFor(table, mover.uid)
+    await vi.waitFor(() => expect(table.table.claims).toEqual({ new: mover.uid }))
+    expect(seen.snapshot).toBeNull()
+
+    await table.dealer.returnSeat('new')
+    await vi.waitFor(() => expect(seen.snapshot?.view).toMatchObject({ playerId: 'new', hand, contracts }))
+    expect(seen.claim).toBeNull()
+    expect(mover.node).toBeNull()
+    expect(table.table.seats).toMatchObject({ new: { name: seat?.name, color: seat?.color } })
+    expect(table.table.seats[mover.uid]).toBeUndefined()
+    expect(table.table.claims).toEqual({})
+
+    await room.sendIntent({ intentId: 'next', expectedRev: seen.rev, action: { type: 'loadBlind' } })
+    await vi.waitFor(() => expect(seen.snapshot?.reply).toEqual({ intentId: 'next', refusal: null }))
+  })
+
+  it('stays with its owner when the table declines', async () => {
+    const { table, mover } = await playingTable()
+    const { seen } = await askFor(table, mover.uid)
+    await vi.waitFor(() => expect(table.table.claims).toEqual({ new: mover.uid }))
+    await table.room.dropClaim('new')
+    await vi.waitFor(() => expect(seen.claim).toBeNull())
+    await table.dealer.returnSeat('new')
+    expect(table.table.rev).toBe(3)
+    expect(seen.snapshot).toBeNull()
+  })
+
+  it('cannot be asked for by a player of the same game or for nobody', async () => {
+    const { table, mover, other } = await playingTable()
+    let claim: string | null = null
+    other.room.watchClaim((value) => (claim = value))
+    await other.room.claimSeat(mover.uid)
+    expect(claim).toBe(mover.uid)
+    await vi.waitFor(() => expect(claim).toBeNull())
+
+    const { seen } = await askFor(table, 'nobody')
+    await vi.waitFor(() => expect(seen.claim).toBeNull())
+    expect(table.table.claims).toEqual({})
+  })
+})

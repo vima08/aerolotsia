@@ -91,6 +91,14 @@
             ".validate": false
           }
         },
+        "claims": {
+          ".read": "auth != null && auth.uid === root.child('rooms').child($room).child('meta/hostUid').val()",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && auth.uid === root.child('rooms').child($room).child('meta/hostUid').val()))",
+            ".validate": "newData.isString() && newData.val().length > 0 && !newData.val().contains('/') && root.child('rooms').child($room).child('seats').child(newData.val()).exists()"
+          }
+        },
         "intents": {
           ".read": "auth != null && auth.uid === root.child('rooms').child($room).child('meta/hostUid').val()",
           "$uid": {

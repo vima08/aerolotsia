@@ -51,3 +51,73 @@ test('a table and two phones finish a game over the network', async ({ browser }
   expect(new Set(results).size).toBe(1)
   expect(failures.flat()).toEqual([])
 })
+
+/** What Safari on iPhone did to a sleeping page: the sign-in saved in IndexedDB disappeared. */
+test('a phone keeps its hand when IndexedDB is lost', async ({ browser }) => {
+  const [host, first, second] = await Promise.all([1, 2, 3].map(() => browser.newContext()))
+  if (!host || !first || !second) throw new Error('No contexts')
+  const { table, code } = await openTable(host, NETWORK)
+  const ann = await sitDown(first, code, 'Аня', NETWORK)
+  await sitDown(second, code, 'Боря', NETWORK)
+  await table.getByRole('button', { name: 'Начать партию' }).click()
+  await ann.getByRole('region', { name: 'Выбор контрактов' }).waitFor()
+
+  await ann.evaluate(async () => {
+    const request = indexedDB.open('firebaseLocalStorageDb')
+    const db = await new Promise<IDBDatabase>((resolve) => (request.onsuccess = () => resolve(request.result)))
+    for (const store of db.objectStoreNames) db.transaction(store, 'readwrite').objectStore(store).clear()
+    db.close()
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await ann.getByRole('button', { name: /^Оставить/ }).click()
+  await expect(ann.getByRole('status')).toHaveText('Ждём остальных')
+
+  await ann.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new Error('Connection to Indexed Database server lost')
+    }
+  })
+  await ann.reload()
+  await expect(ann.getByRole('status')).toHaveText('Ждём остальных')
+})
+
+test('a phone that lost its sign-in completely gets the seat back', async ({ browser }) => {
+  const [host, first, second] = await Promise.all([1, 2, 3].map(() => browser.newContext()))
+  if (!host || !first || !second) throw new Error('No contexts')
+  const { table, code } = await openTable(host, NETWORK)
+  const ann = await sitDown(first, code, 'Аня', NETWORK)
+  await sitDown(second, code, 'Боря', NETWORK)
+  await table.getByRole('button', { name: 'Начать партию' }).click()
+  const cards = await ann.getByRole('region', { name: 'Груз' }).innerText()
+
+  await ann.evaluate(() => localStorage.clear())
+  await ann.reload()
+  await ann.getByRole('button', { name: /Аня/ }).click()
+  await table.getByRole('button', { name: 'Вернуть место' }).click()
+  await expect(ann.getByRole('region', { name: 'Груз' })).toHaveText(cards, { useInnerText: true })
+  await ann.getByRole('button', { name: /^Оставить/ }).click()
+  await expect(ann.getByRole('status')).toHaveText('Ждём остальных')
+})
+
+test('a phone reconnects right after a long sleep', async ({ browser }) => {
+  const [host, first] = await Promise.all([1, 2].map(() => browser.newContext()))
+  if (!host || !first) throw new Error('No contexts')
+  const { code } = await openTable(host, NETWORK)
+  const ann = await sitDown(first, code, 'Аня', NETWORK)
+
+  const sockets: string[] = []
+  ann.on('websocket', (socket) => sockets.push(socket.url()))
+  await ann.evaluate(() => {
+    const show = (state: string) => {
+      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    const realNow = Date.now
+    show('hidden')
+    Date.now = () => realNow() + 60_000
+    show('visible')
+    Date.now = realNow
+  })
+  await expect.poll(() => sockets.length).toBeGreaterThan(0)
+  await expect(ann.getByRole('status')).toHaveText(/Вы за столом/)
+})

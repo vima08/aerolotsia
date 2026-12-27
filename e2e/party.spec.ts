@@ -48,6 +48,27 @@ test('three players start together, and a fourth has no seat', async ({ context 
   await expect(late.getByRole('heading', { name: 'Партия уже идёт' })).toBeVisible()
 })
 
+test('a player who has lost the tab gets the seat back', async ({ context }) => {
+  const { table, code, phones } = await startParty(context, ['Аня', 'Боря'])
+  await chooseContracts(phones)
+  const mover = await findMover(phones)
+  const name = mover === phones[0] ? 'Аня' : 'Боря'
+  const cards = await mover.getByRole('region', { name: 'Груз' }).innerText()
+  await mover.goto('about:blank')
+
+  const fresh = await context.newPage()
+  await fresh.goto(`./?local#/hand?room=${code}`)
+  await fresh.getByRole('button', { name: new RegExp(`${name}.*не на связи`) }).click()
+  await expect(fresh.getByRole('heading', { name: 'Подтвердите на столе' })).toBeVisible()
+  const dialog = table.getByRole('alertdialog', { name: 'Возврат места' })
+  await expect(dialog).toContainText(name)
+  await dialog.getByRole('button', { name: 'Вернуть место' }).click()
+
+  await expect(fresh.getByRole('region', { name: 'Груз' })).toHaveText(cards, { useInnerText: true })
+  await expect(dialog).toBeHidden()
+  await playTurn(fresh)
+})
+
 test('one player cannot start, and the table can free a seat', async ({ context }) => {
   const { table, code } = await openTable(context)
   const phone = await sitDown(context, code, 'Аня')

@@ -83,6 +83,9 @@ export function createFirebaseTransport(db: Database, uid: string): Transport {
           })),
         ),
       ),
+      watchClaims: watchValue(at(code, 'claims'), (value) =>
+        Object.fromEntries(Object.entries(value ?? {}).map(([id, playerId]) => [id, String(playerId)])),
+      ),
       readSecret: async () => asVersioned((await get(at(code, 'secret'))).val()),
       claim: (session) =>
         set(at(code, 'meta'), { hostUid: uid, hostSession: session, hostOnline: true, schemaVersion: SCHEMA_VERSION }),
@@ -104,6 +107,8 @@ export function createFirebaseTransport(db: Database, uid: string): Transport {
         if (publication.public) changes.public = publication.public
         for (const [id, value] of Object.entries(publication.private)) changes[`private/${id}`] = value
         if (publication.handled) changes[`intents/${publication.handled.uid}/${publication.handled.intentId}`] = null
+        for (const [id, seat] of Object.entries(publication.seats ?? {})) changes[`seats/${id}`] = seat
+        if (publication.claimedBy !== undefined) changes[`claims/${publication.claimedBy}`] = null
         try {
           await update(at(code), changes)
           return true
@@ -114,6 +119,7 @@ export function createFirebaseTransport(db: Database, uid: string): Transport {
       },
       setSeatColor: (id, color) => set(at(code, `seats/${id}/color`), color),
       removeSeat: (id) => remove(at(code, `seats/${id}`)),
+      dropClaim: (id) => remove(at(code, `claims/${id}`)),
     }
   }
 
@@ -126,8 +132,10 @@ export function createFirebaseTransport(db: Database, uid: string): Transport {
       watchSeats: watchSeats(code),
       watchPublic: watchValue(at(code, 'public'), asVersioned),
       watchPrivate: watchValue(at(code, `private/${uid}`), asVersioned),
+      watchClaim: watchValue(at(code, `claims/${uid}`), (value) => (typeof value === 'string' ? value : null)),
       takeSeat: ({ name, color }) => set(mine, { name, color, online: true, joinedAt: serverTimestamp() }),
       leaveSeat: () => remove(mine),
+      claimSeat: (playerId) => set(at(code, `claims/${uid}`), playerId),
       stayOnline: () => {
         let seated = true
         const stopSeat = onValue(mine, (snapshot) => {

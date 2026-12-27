@@ -98,6 +98,26 @@ describe('the vane', () => {
   })
 })
 
+describe('renaming a player', () => {
+  const swap = (value: unknown) => JSON.parse(JSON.stringify(value).replaceAll('"bob"', '"new"')) as unknown
+
+  it('changes nothing but the id, in the middle and at the end of a game', () => {
+    const middle = edit(startedGame(), (draft) => {
+      draft.routes['kromka-fonar'] = ['bob', 'ann']
+    })
+    for (const state of [middle, passUntilRound(middle, 7)]) {
+      const before = structuredClone(state)
+      expect(engine.renamePlayer(state, 'bob', 'new')).toEqual(swap(state))
+      expect(state).toEqual(before)
+    }
+  })
+
+  it('refuses unknown and taken ids', () => {
+    expect(() => engine.renamePlayer(startedGame(), 'eve', 'new')).toThrow()
+    expect(() => engine.renamePlayer(startedGame(), 'bob', 'ann')).toThrow()
+  })
+})
+
 describe('rounds and seasons', () => {
   it('gives everyone one turn per round and shifts the first player each season', () => {
     let state = edit(startedGame(3), (draft) => {

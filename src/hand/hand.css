@@ -253,3 +253,9 @@
 .picker button:disabled {
   opacity: 0.35;
 }
+
+.reclaim {
+  grid-template-columns: 48px 1fr auto;
+  gap: 12px;
+  text-align: left;
+}
