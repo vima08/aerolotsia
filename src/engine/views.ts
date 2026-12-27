@@ -14,10 +14,12 @@ import { routePoints } from './scoring.ts'
 import { currentWind } from './wind.ts'
 import type { Content, GameState, PlayerId, PrivateView, PublicView } from './types.ts'
 
+// Views share no objects with the state, so a screen cannot change the game by accident.
+
 /** Lists public fields one by one, so a new secret in the state cannot slip through. */
 export function publicView(content: Content, state: GameState): PublicView {
   const playerId = currentPlayerId(content, state)
-  return structuredClone({
+  return {
     phase: state.phase,
     round: state.round,
     rounds: content.balance.rounds,
@@ -38,22 +40,22 @@ export function publicView(content: Content, state: GameState): PublicView {
         routePoints: routePoints(content, state, id),
       }
     }),
-    docks: state.docks,
+    docks: state.docks.map((cards) => [...cards]),
     deckCount: state.deck.length,
-    discard: state.discard,
+    discard: [...state.discard],
     contractDeckCount: state.contractDeck.length,
-    routes: state.routes,
-    result: state.result,
-  })
+    routes: Object.fromEntries(Object.entries(state.routes).map(([id, owners]) => [id, [...owners]])),
+    result: state.result && structuredClone(state.result),
+  }
 }
 
 export function privateView(content: Content, state: GameState, playerId: PlayerId): PrivateView {
   const { hand, contracts, offer } = requirePlayer(state, playerId)
-  return structuredClone({
+  return {
     playerId,
-    hand,
-    contracts,
-    offer,
+    hand: [...hand],
+    contracts: contracts.map((held) => ({ ...held })),
+    offer: offer && { ...offer, contracts: [...offer.contracts] },
     options: {
       docks: state.docks.map((_, dock) => checkLoadDock(content, state, playerId, dock)),
       loadBlind: checkLoadBlind(content, state, playerId),
@@ -67,5 +69,5 @@ export function privateView(content: Content, state: GameState, playerId: Player
         content.routes.map((route) => [route.id, routeOption(content, state, playerId, route)]),
       ),
     },
-  })
+  }
 }

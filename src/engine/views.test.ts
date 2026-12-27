@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { act, edit, engine, newGame, open, playerOf, startedGame, withContracts } from './testing/kit.ts'
+import { act, edit, engine, newGame, open, passUntilRound, playerOf, startedGame, withContracts } from './testing/kit.ts'
 import { scramble } from './testing/scramble.ts'
 
 describe('public view', () => {
@@ -68,4 +68,17 @@ describe('private view', () => {
   it('refuses strangers', () => {
     expect(() => engine.privateView(startedGame(), 'eve')).toThrow()
   })
+})
+
+it('views share no objects with the state', () => {
+  const objectsIn = (value: unknown): object[] =>
+    typeof value === 'object' && value !== null ? [value, ...Object.values(value).flatMap(objectsIn)] : []
+  const claimed = edit(startedGame(), (draft) => {
+    draft.routes['kromka-fonar'] = ['bob']
+  })
+  for (const state of [newGame(), act(claimed, 'ann', { type: 'drawContracts' }).state, passUntilRound(claimed, 7)]) {
+    const own = new Set(objectsIn(state))
+    const seen = [engine.publicView(state), ...state.playerOrder.map((id) => engine.privateView(state, id))]
+    expect(objectsIn(seen).filter((object) => own.has(object))).toEqual([])
+  }
 })
