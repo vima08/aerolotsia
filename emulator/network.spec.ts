@@ -9,6 +9,12 @@ test('a table and two phones finish a game over the network', async ({ browser }
   const { table, code } = await openTable(host, NETWORK)
   await expect(table.getByRole('img', { name: 'QR-код для входа с телефона' })).toBeVisible()
   const phones = [await sitDown(first, code, 'Аня', NETWORK), await sitDown(second, code, 'Боря', NETWORK)]
+  const third = await sitDown(stranger, code, 'Вера', NETWORK)
+  await expect(table.getByRole('list', { name: 'Игроки' }).getByRole('listitem')).toHaveCount(3)
+  await expect(table.getByRole('button', { name: 'Начать партию' })).toBeInViewport({ ratio: 1 })
+  await third.getByRole('button', { name: 'Встать из-за стола' }).click()
+  await expect(table.getByRole('list', { name: 'Игроки' }).getByRole('listitem')).toHaveCount(2)
+
   const failures = [table, ...phones].map(trackFailures)
   await table.getByRole('button', { name: 'Начать партию' }).click()
   await chooseContracts(phones)

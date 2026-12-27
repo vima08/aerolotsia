@@ -148,6 +148,10 @@
   font-size: clamp(16px, 1.4vw, 28px);
 }
 
+.lobby .players {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+
 .qr {
   justify-self: center;
   width: min(34vh, 80vw);
