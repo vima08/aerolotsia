@@ -9,7 +9,7 @@ const outsideWorld = ['react', 'react-dom', 'react-dom/*', 'firebase', 'firebase
 const appLayers = ['**/net/**', '**/host/**', '**/table/**', '**/hand/**', '**/shared/**']
 
 export default defineConfig([
-  globalIgnores(['dist', 'playwright-report', 'test-results']),
+  globalIgnores(['dist', 'dist-emulator', 'playwright-report', 'test-results']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],

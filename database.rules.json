@@ -1,0 +1,107 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && newData.child('hostUid').val() === auth.uid && (!data.exists() || data.child('hostUid').val() === auth.uid)",
+          ".validate": "$room.matches(/^[0-9]{6}$/) && newData.hasChildren(['hostUid', 'hostSession', 'hostOnline', 'schemaVersion'])",
+          "hostUid": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "hostSession": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 64"
+          },
+          "hostOnline": {
+            ".validate": "newData.isBoolean()"
+          },
+          "schemaVersion": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && newData.val() % 1 === 0"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "seats": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && root.child('rooms').child($room).child('meta').exists() && (auth.uid === $uid || auth.uid === root.child('rooms').child($room).child('meta/hostUid').val())",
+            ".validate": "newData.hasChildren(['name', 'color', 'online', 'joinedAt'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+            },
+            "color": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && newData.val() % 1 === 0"
+            },
+            "online": {
+              ".validate": "newData.isBoolean()"
+            },
+            "joinedAt": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "public": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.uid === root.child('rooms').child($room).child('meta/hostUid').val()",
+          ".validate": "newData.hasChildren(['rev', 'json'])",
+          "rev": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+          },
+          "json": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "private": {
+          "$uid": {
+            ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('rooms').child($room).child('meta/hostUid').val())",
+            ".write": "auth != null && auth.uid === root.child('rooms').child($room).child('meta/hostUid').val()",
+            ".validate": "newData.hasChildren(['rev', 'json'])",
+            "rev": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+            },
+            "json": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "secret": {
+          ".read": "auth != null && auth.uid === root.child('rooms').child($room).child('meta/hostUid').val()",
+          ".write": "auth != null && auth.uid === root.child('rooms').child($room).child('meta/hostUid').val()",
+          ".validate": "newData.hasChildren(['rev', 'json', 'session']) && (!data.exists() || newData.child('rev').val() >= data.child('rev').val())",
+          "session": {
+            ".validate": "newData.val() === root.child('rooms').child($room).child('meta/hostSession').val()"
+          },
+          "rev": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+          },
+          "json": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "intents": {
+          ".read": "auth != null && auth.uid === root.child('rooms').child($room).child('meta/hostUid').val()",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            "$intentId": {
+              ".write": "auth != null && ((!data.exists() && newData.exists() && auth.uid === $uid && root.child('rooms').child($room).child('seats').child($uid).exists()) || (!newData.exists() && auth.uid === root.child('rooms').child($room).child('meta/hostUid').val()))",
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 4000"
+            }
+          }
+        }
+      }
+    }
+  }
+}

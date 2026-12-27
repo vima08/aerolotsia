@@ -14,15 +14,20 @@
     "typecheck": "tsc -b",
     "test": "node scripts/vitest.mjs run",
     "test:watch": "node scripts/vitest.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:firebase": "npx --yes firebase-tools@16.0.1 emulators:exec --project demo-aerolotsia --only auth,database \"npm run test:firebase:inside\"",
+    "test:firebase:inside": "node scripts/vitest.mjs run --config vitest.firebase.config.ts && vite build --mode emulator --outDir dist-emulator && playwright test --config playwright.firebase.config.ts"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "uqr": "^0.1.3",
     "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
