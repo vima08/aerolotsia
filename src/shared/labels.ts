@@ -22,6 +22,11 @@ export const AXIS_NAMES: Readonly<Record<Axis, string>> = {
   'NW-SE': 'северо-запад — юго-восток',
 }
 
+export const COMPANY_NAMES = ['Полоса', 'Ромб', 'Чешуя', 'Точка', 'Шеврон'] as const
+
+/** Clockwise from the horizontal line, for drawing. */
+export const AXIS_ANGLES: Readonly<Record<Axis, number>> = { EW: 0, 'NE-SW': -45, NS: 90, 'NW-SE': 45 }
+
 const islandNames = new Map(prototypeContent.islands.map(({ id, name }) => [id, name]))
 
 export function islandName(id: string): string {

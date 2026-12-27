@@ -88,27 +88,61 @@ button.button {
   display: inline-grid;
   justify-items: center;
   gap: 4px;
-  width: 84px;
-  padding: 10px 4px 8px;
-  border: 5px solid;
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--ink);
+  width: var(--card, 84px);
 }
 
-.cargo-card-gas {
-  outline: 2px dashed var(--ink);
-  outline-offset: -5px;
+.card-face {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  border-radius: 9%;
+  box-shadow: 0 2px 6px #0007;
+}
+
+.card-face > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cargo-card-sign {
+  position: absolute;
+  top: 5%;
+  left: 7%;
+  display: grid;
+  place-items: center;
+  width: 36%;
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.cargo-card-sign svg {
+  width: 72%;
+  height: 72%;
 }
 
 .cargo-card-name {
-  font-size: 13px;
+  font-size: 0.8em;
   font-weight: 600;
+  line-height: 1.1;
 }
 
 .cargo-card-count {
-  font-size: 20px;
-  line-height: 1;
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 44%;
+  padding: 3px 5px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.1;
+  text-align: center;
 }
 
 .results {

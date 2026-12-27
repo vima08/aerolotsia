@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { GameResult } from '../engine/index.ts'
 import type { Seats } from '../net/transport.ts'
 import { CompanyBadge } from './companies.tsx'
@@ -5,7 +6,14 @@ import { findContract, pathName } from './labels.ts'
 
 const signed = (points: number) => (points > 0 ? `+${points}` : String(points).replace('-', '−'))
 
-export function Results({ result, seats }: { result: GameResult; seats: Seats }) {
+interface Props {
+  result: GameResult
+  seats: Seats
+  /** The table shows painted airships, which phones do not download. */
+  company?: (color: number) => ReactNode
+}
+
+export function Results({ result, seats, company = (color) => <CompanyBadge color={color} /> }: Props) {
   const name = (id: string) => seats[id]?.name ?? 'Игрок'
   const winners = result.winners.map(name)
   return (
@@ -17,7 +25,7 @@ export function Results({ result, seats }: { result: GameResult; seats: Seats })
           .map((player) => (
             <article key={player.playerId} className="panel">
               <h2>
-                <CompanyBadge color={seats[player.playerId]?.color ?? 0} /> {name(player.playerId)}
+                {company(seats[player.playerId]?.color ?? 0)} {name(player.playerId)}
                 <strong className="results-total">{player.total}</strong>
               </h2>
               <dl>

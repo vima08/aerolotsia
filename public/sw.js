@@ -8,6 +8,7 @@ const SLOW_NETWORK_MS = 4000
 
 const page = self.registration.scope
 const assets = `${page}assets/`
+const art = `${page}art/`
 
 self.addEventListener('install', () => self.skipWaiting())
 
@@ -27,6 +28,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   if (request.mode === 'navigate' && url === page) event.respondWith(openPage())
   else if (url.startsWith(assets)) event.respondWith(openAsset(url))
+  else if (url.startsWith(art)) event.respondWith(openArt(event, url))
 })
 
 /**
@@ -41,6 +43,9 @@ self.addEventListener('message', (event) => {
 async function remember(script, urls) {
   await Promise.all(urls.filter((url) => url.startsWith(assets)).map(openAsset))
   const cache = await caches.open(CACHE)
+  for (const url of urls.filter((url) => url.startsWith(art))) {
+    if (!(await cache.match(url))) await refreshArt(cache, url)
+  }
   const saved = await cache.match(page)
   if (saved && (await saved.text()).includes(script)) return
   const fresh = await fetch(page, { cache: 'no-cache' })
@@ -68,5 +73,21 @@ async function openAsset(url) {
     const kept = (await cache.keys()).filter((request) => request.url.startsWith(assets))
     await Promise.all(kept.slice(0, Math.max(0, kept.length - MAX_ASSETS)).map((request) => cache.delete(request)))
   }
+  return response
+}
+
+/** Pictures keep their names when they change: the saved one is shown at once and renewed for the next time. */
+async function openArt(event, url) {
+  const cache = await caches.open(CACHE)
+  const saved = await cache.match(url)
+  const fresh = refreshArt(cache, url)
+  if (!saved) return fresh
+  event.waitUntil(fresh.catch(() => undefined))
+  return saved
+}
+
+async function refreshArt(cache, url) {
+  const response = await fetch(url, { cache: 'no-cache' })
+  if (response.ok) await cache.put(url, response.clone())
   return response
 }
