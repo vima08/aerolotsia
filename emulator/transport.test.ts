@@ -68,28 +68,31 @@ describe('Firebase transport under the real rules', () => {
   it('carries a whole game to the score', { timeout: 40_000 }, async () => {
     const { table, phones } = await startGame()
     const rng = createRng([5, 6, 7, 8])
-
-    for (let step = 0; table.seen.table?.game?.phase !== 'finished'; step++) {
-      expect(step).toBeLessThan(200)
-      // Phones hear about a step before the dealer's own write is acknowledged.
-      const rev = await vi.waitFor(
+    /** Phones hear about a step before the dealer's own write is acknowledged, so wait for all of them. */
+    const everyoneAt = (rev: number) =>
+      vi.waitFor(
         () => {
-          const known = table.seen.table?.rev ?? 0
-          expect(known).toBeGreaterThan(step)
-          expect(phones.map((phone) => phone.view().rev)).toEqual([known, known])
-          return known
+          expect(table.seen.table?.rev).toBe(rev)
+          for (const phone of phones) expect(phone.view()).toMatchObject({ rev, synced: true })
         },
         { interval: 5 },
       )
+
+    let rev = 1
+    await everyoneAt(rev)
+    while (table.seen.table?.game?.phase !== 'finished') {
+      expect(rev).toBeLessThan(200)
       const mover = phones.find((phone) => {
         const { game, own } = phone.view()
         return own?.view.offer ?? game?.turn?.playerId === phone.uid
       })
       const { game, own } = mover?.view() ?? {}
       if (!mover || !game || !own) throw new Error('Nobody can move')
-      const intentId = `step-${step}`
+      const intentId = `step-${rev}`
       await mover.room.sendIntent({ intentId, expectedRev: rev, action: chooseAction(game, own.view, rng) })
-      await vi.waitFor(() => expect(mover.view().own?.reply).toEqual({ intentId, refusal: null }), { interval: 5 })
+      rev += 1
+      await everyoneAt(rev)
+      expect(mover.view().own?.reply).toEqual({ intentId, refusal: null })
     }
 
     expect(table.errors).toEqual([])
