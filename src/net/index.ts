@@ -1,13 +1,9 @@
-import { tabId } from '../shared/ids.ts'
-import { createLocalTransport } from './local.ts'
-import { LocalStore } from './localStore.ts'
+import type { Transport } from './transport.ts'
 
-const store = new LocalStore(localStorage, new BroadcastChannel('aerolotsia'))
+/** `?local` before the hash plays in the tabs of one browser, without any network. */
+const isLocal = new URLSearchParams(window.location.search).has('local')
 
-// The browser can freeze a page on "back" and later show it again without a reload.
-window.addEventListener('pageshow', ({ persisted }) => {
-  if (persisted) store.refresh()
-})
-
-/** Every tab is a separate player until Firebase arrives. */
-export const transport = createLocalTransport(store, tabId('uid'), window)
+/** Starts connecting as soon as a game screen is loaded. Only the chosen implementation is downloaded. */
+export const connecting: Promise<Transport> = isLocal
+  ? import('./localTab.ts').then(({ connectLocalTab }) => connectLocalTab())
+  : import('./firebaseApp.ts').then(({ connectFirebase }) => connectFirebase())

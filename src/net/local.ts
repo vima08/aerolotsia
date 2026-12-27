@@ -135,12 +135,19 @@ export function createLocalTransport(store: LocalStore, uid: string, page: Event
   }
 
   return {
+    kind: 'local',
     uid,
+    watchConnected: (listener) => {
+      listener(true)
+      return () => undefined
+    },
     createRoom: async (code, session) => {
       if (store.read(paths(code).meta) !== null) return false
       await hostRoom(code).claim(session)
       return true
     },
+    // Every tab has its own id here, but all of them are the same browser.
+    canClaim: () => true,
     hostRoom,
     playerRoom,
   }

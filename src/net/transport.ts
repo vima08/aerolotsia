@@ -82,9 +82,15 @@ export interface PlayerRoom extends Room {
 }
 
 export interface Transport {
+  /** `local`: tabs of one browser, no network. */
+  readonly kind: 'local' | 'network'
   readonly uid: string
+  /** Whether this device has a live connection right now. */
+  readonly watchConnected: Watch<boolean>
   /** Resolves to `false` when the code is taken. */
   createRoom(code: string, session: string): Promise<boolean>
+  /** Whether this browser may take the table over from another tab. */
+  canClaim(meta: Meta): boolean
   hostRoom(code: string): HostRoom
   playerRoom(code: string): PlayerRoom
 }

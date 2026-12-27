@@ -189,12 +189,19 @@ const seat: Schema<Seat> = v.object({
 const versioned: Schema<Versioned> = v.object({ rev: count, json: v.string() })
 
 /** Anything that does not match the schema reads as `null`. */
+function matcher<T>(schema: Schema<T>) {
+  return (value: unknown): T | null => {
+    const parsed = v.safeParse(schema, value)
+    return parsed.success ? parsed.output : null
+  }
+}
+
 function reader<T>(schema: Schema<T>) {
+  const match = matcher(schema)
   return (json: string | null): T | null => {
     if (json === null) return null
     try {
-      const parsed = v.safeParse(schema, JSON.parse(json))
-      return parsed.success ? parsed.output : null
+      return match(JSON.parse(json))
     } catch {
       return null
     }
@@ -208,3 +215,7 @@ export const readSecretRecord = reader(secretRecord)
 export const readMeta = reader(meta)
 export const readSeat = reader(seat)
 export const readVersioned = reader(versioned)
+
+export const asMeta = matcher(meta)
+export const asSeat = matcher(seat)
+export const asVersioned = matcher(versioned)
