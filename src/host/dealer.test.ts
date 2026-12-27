@@ -1,0 +1,251 @@
+import { describe, expect, it, vi } from 'vitest'
+import { engine } from '../engine/testing/kit.ts'
+import type { Action } from '../engine/index.ts'
+import { readPrivateSnapshot, readPublicView, type PrivateSnapshot } from '../net/schema.ts'
+import { createBrowser } from '../net/testing/browser.ts'
+import type { Versioned } from '../net/transport.ts'
+import { createDealer, type Dealer, type TableSnapshot } from './dealer.ts'
+
+const CODE = '123456'
+
+async function openTable(browser = createBrowser(), session = 's1') {
+  const { transport } = browser.tab('table')
+  await transport.createRoom(CODE, session)
+  const room = transport.hostRoom(CODE)
+  const errors: unknown[] = []
+  let snapshot: TableSnapshot | undefined
+  const deal = (as = session): Dealer =>
+    createDealer({
+      room,
+      session: as,
+      engine,
+      newSeed: () => [1, 2, 3, 4],
+      onChange: (next) => (snapshot = next),
+      onError: (error) => errors.push(error),
+    })
+  const dealer = deal()
+  await dealer.settled()
+  return {
+    browser,
+    room,
+    dealer,
+    deal,
+    errors,
+    get table() {
+      if (!snapshot) throw new Error('No snapshot yet')
+      return snapshot
+    },
+  }
+}
+
+type Table = Awaited<ReturnType<typeof openTable>>
+
+let intents = 0
+
+/** A phone that shares the browser with the table. */
+async function sitDown({ browser }: Table, uid: string, color = 0) {
+  const room = browser.tab(uid).transport.playerRoom(CODE)
+  let node: Versioned | null = null
+  let table: Versioned | null = null
+  room.watchPrivate((value) => (node = value))
+  room.watchPublic((value) => (table = value))
+  await room.takeSeat({ name: uid, color })
+  // `joinedAt` has millisecond precision, and the order of seats matters here.
+  await new Promise((resolve) => setTimeout(resolve, 2))
+
+  const snapshot = (): PrivateSnapshot => {
+    const value = readPrivateSnapshot(node?.json ?? null)
+    if (!value) throw new Error(`${uid} has no private view`)
+    return value
+  }
+  const send = async (action: Action, expectedRev = node?.rev ?? 0, intentId = `intent-${intents++}`) => {
+    await room.sendIntent({ intentId, expectedRev, action })
+    return vi.waitFor(() => {
+      const { reply } = snapshot()
+      if (reply?.intentId !== intentId) throw new Error('No reply yet')
+      return reply.refusal
+    })
+  }
+  return {
+    uid,
+    room,
+    send,
+    snapshot,
+    get rev() {
+      return node?.rev ?? 0
+    },
+    get node() {
+      return node
+    },
+    get publicView() {
+      return readPublicView(table?.json ?? null)
+    },
+  }
+}
+
+async function startedTable() {
+  const table = await openTable()
+  const ann = await sitDown(table, 'ann', 0)
+  const bob = await sitDown(table, 'bob', 1)
+  await vi.waitFor(() => expect(Object.keys(table.table.seats)).toHaveLength(2))
+  await table.dealer.startGame()
+  await vi.waitFor(() => expect([ann.rev, bob.rev]).toEqual([1, 1]))
+  return { table, ann, bob }
+}
+
+async function playingTable() {
+  const setup = await startedTable()
+  for (const phone of [setup.ann, setup.bob]) {
+    const keep = phone.snapshot().view.offer?.contracts ?? []
+    expect(await phone.send({ type: 'chooseContracts', keep })).toBeNull()
+  }
+  await vi.waitFor(() => expect([setup.ann.rev, setup.bob.rev]).toEqual([3, 3]))
+  const mover = setup.table.table.game?.turn?.playerId === 'ann' ? setup.ann : setup.bob
+  const other = mover === setup.ann ? setup.bob : setup.ann
+  return { ...setup, mover, other }
+}
+
+describe('starting a game', () => {
+  it('seats players in the order they joined', async () => {
+    const { table, ann } = await startedTable()
+    expect(table.table.game?.players.map(({ id }) => id)).toEqual(['ann', 'bob'])
+    expect(ann.publicView).toEqual(table.table.game)
+    expect(ann.snapshot().view.offer?.contracts).toHaveLength(3)
+  })
+
+  it('reports an error instead of starting with one player', async () => {
+    const table = await openTable()
+    await sitDown(table, 'ann')
+    await vi.waitFor(() => expect(Object.keys(table.table.seats)).toHaveLength(1))
+    await table.dealer.startGame()
+    expect(table.errors).toHaveLength(1)
+    expect(table.table.game).toBeNull()
+  })
+
+  it('does not replace a running game', async () => {
+    const { table } = await startedTable()
+    await table.dealer.startGame()
+    expect(table.table.rev).toBe(1)
+  })
+
+  it('gives two players with the same company different ones', async () => {
+    const table = await openTable()
+    await sitDown(table, 'ann', 2)
+    await sitDown(table, 'bob', 2)
+    await sitDown(table, 'cid', 2)
+    await vi.waitFor(() => {
+      const { ann, bob, cid } = table.table.seats
+      expect([ann?.color, bob?.color, cid?.color]).toEqual([2, 0, 1])
+    })
+  })
+})
+
+describe('intents', () => {
+  it('lets both players choose starting contracts from the same revision', async () => {
+    const { table, ann, bob } = await startedTable()
+    const choices = [ann, bob].map((phone) =>
+      phone.send({ type: 'chooseContracts', keep: phone.snapshot().view.offer?.contracts ?? [] }, 1),
+    )
+    expect(await Promise.all(choices)).toEqual([null, null])
+    expect(table.table.game?.phase).toBe('playing')
+  })
+
+  it('moves the game forward for everyone at once', async () => {
+    const { table, mover, other } = await playingTable()
+    expect(await mover.send({ type: 'loadBlind' })).toBeNull()
+    await vi.waitFor(() => expect([mover.rev, other.rev]).toEqual([4, 4]))
+    expect(mover.snapshot().view.hand).toHaveLength(7)
+    expect(table.table.events.map(({ type }) => type)).toEqual(['blindLoaded'])
+  })
+
+  it('refuses a broken rule without a new revision and explains why', async () => {
+    const { table, other } = await playingTable()
+    expect(await other.send({ type: 'loadBlind' })).toBe('not-your-turn')
+    expect([table.table.rev, other.rev]).toEqual([3, 3])
+  })
+
+  it('refuses stale, future and repeated intents', async () => {
+    const { mover } = await playingTable()
+    expect(await mover.send({ type: 'loadBlind' }, 3, 'once')).toBeNull()
+    await vi.waitFor(() => expect(mover.rev).toBe(4))
+    expect(await mover.send({ type: 'loadBlind' }, 3)).toBe('stale')
+    expect(await mover.send({ type: 'loadBlind' }, 99)).toBe('stale')
+    await mover.room.sendIntent({ intentId: 'once', expectedRev: 3, action: { type: 'loadBlind' } })
+    await vi.waitFor(() => expect(mover.snapshot().reply).toEqual({ intentId: 'once', refusal: 'stale' }))
+    expect(mover.snapshot().view.hand).toHaveLength(7)
+  })
+
+  it('refuses garbage and removes every handled intent', async () => {
+    const { table, mover } = await playingTable()
+    expect(await mover.send({ type: 'cheat' } as never)).toBe('bad-intent')
+    let left = -1
+    table.room.watchIntents((pending) => (left = pending.length))
+    expect(left).toBe(0)
+  })
+
+  it('ignores someone who is not in the game', async () => {
+    const { table } = await playingTable()
+    const eve = await sitDown(table, 'eve', 3)
+    await eve.room.sendIntent({ intentId: 'x', expectedRev: 3, action: { type: 'loadBlind' } })
+    let left = -1
+    table.room.watchIntents((pending) => (left = pending.length))
+    await vi.waitFor(() => expect(left).toBe(0))
+    expect(table.table.rev).toBe(3)
+    expect(eve.node).toBeNull()
+  })
+})
+
+describe('privacy', () => {
+  it("never puts a player's secrets into another node", async () => {
+    const { ann, bob } = await startedTable()
+    const secrets = ann.snapshot().view.offer?.contracts ?? []
+    for (const secret of secrets) {
+      expect(bob.node?.json).not.toContain(secret)
+      expect(JSON.stringify(bob.publicView)).not.toContain(secret)
+    }
+  })
+})
+
+describe('reloading and taking over', () => {
+  it('restores the game and accepts an intent sent while the table was away', async () => {
+    const { table, mover } = await playingTable()
+    const before = table.table
+    table.dealer.close()
+    const reply = mover.send({ type: 'loadBlind' })
+
+    const restored = table.deal()
+    expect(await reply).toBeNull()
+    expect(table.table.rev).toBe(before.rev + 1)
+    expect(table.table.game?.turn?.playerId).toBe(mover.uid)
+    restored.close()
+  })
+
+  it('shows the same table after a reload', async () => {
+    const { table } = await playingTable()
+    const before = table.table
+    table.dealer.close()
+    await table.deal().settled()
+    expect(table.table).toEqual({ ...before, events: [] })
+  })
+
+  it('stops the old dealer when another session takes over', async () => {
+    const { table, mover } = await playingTable()
+    await table.room.claim('s2')
+    const second = table.deal('s2')
+    await second.settled()
+    expect(await mover.send({ type: 'loadBlind' })).toBeNull()
+    expect(mover.snapshot().view.hand).toHaveLength(7)
+    expect(table.errors).toEqual([])
+  })
+
+  it('reports a damaged record instead of dealing over it', async () => {
+    const table = await openTable()
+    table.dealer.close()
+    await table.room.publish('s1', { secret: { rev: 5, json: '{"state":1}' }, private: {} })
+    const dealer = table.deal()
+    await dealer.settled()
+    await dealer.startGame()
+    expect(table.errors).toHaveLength(1)
+    expect((await table.room.readSecret())?.rev).toBe(5)
+  })
+})
