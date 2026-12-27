@@ -1,0 +1,88 @@
+import { expect, test } from '@playwright/test'
+import { chooseContracts, findMover, openTable, playTurn, sitDown, startParty, trackFailures } from './party.ts'
+
+test('two players finish a game, with reloads on the way', async ({ context }) => {
+  test.setTimeout(90_000)
+  const { table, phones } = await startParty(context, ['Аня', 'Боря'])
+  const failures = [table, ...phones].map(trackFailures)
+  await chooseContracts(phones)
+
+  // 6 rounds, one turn each.
+  for (let turn = 0; turn < 12; turn++) {
+    const mover = await findMover(phones)
+    if (turn === 3) {
+      await table.reload()
+      await expect(table.getByRole('heading', { name: /Раунд 2 из 6/ })).toBeVisible()
+    }
+    if (turn === 6) {
+      const cards = await mover.getByRole('heading', { name: /^Груз/ }).innerText()
+      await mover.reload()
+      await expect(mover.getByRole('heading', { name: /^Груз/ })).toHaveText(cards)
+    }
+    await playTurn(mover)
+  }
+
+  const results = await Promise.all(
+    [table, ...phones].map(async (page) => {
+      await expect(page.getByRole('heading', { name: /победа/i })).toBeVisible()
+      return page.getByRole('region', { name: 'Итоги' }).innerText()
+    }),
+  )
+  expect(results[0]).toMatch(/Маршруты/)
+  expect(new Set(results).size).toBe(1)
+  expect(failures.flat()).toEqual([])
+
+  await table.getByRole('button', { name: 'Новая партия' }).click()
+  for (const phone of phones) await expect(phone.getByRole('region', { name: 'Выбор контрактов' })).toBeVisible()
+})
+
+test('three players start together, and a fourth has no seat', async ({ context }) => {
+  const { table, code, phones } = await startParty(context, ['Аня', 'Боря', 'Вера'])
+  await expect(table.getByRole('list', { name: 'Игроки' }).getByRole('listitem')).toHaveCount(3)
+  await chooseContracts(phones)
+  await playTurn(await findMover(phones))
+  await findMover(phones)
+
+  const late = await context.newPage()
+  await late.goto(`./#/hand?room=${code}`)
+  await expect(late.getByRole('heading', { name: 'Партия уже идёт' })).toBeVisible()
+})
+
+test('one player cannot start, and the table can free a seat', async ({ context }) => {
+  const { table, code } = await openTable(context)
+  const phone = await sitDown(context, code, 'Аня')
+  await expect(table.getByRole('button', { name: 'Начать партию' })).toBeDisabled()
+  await table.getByRole('button', { name: 'Убрать: Аня' }).click()
+  await expect(phone.getByLabel('Ваше имя')).toBeVisible()
+})
+
+test('phones wait while the table is away', async ({ context }) => {
+  const { table, phones } = await startParty(context, ['Аня', 'Боря'])
+  await chooseContracts(phones)
+  const mover = await findMover(phones)
+
+  await table.goto('about:blank')
+  await expect(mover.getByRole('status')).toHaveText('Ждём стол')
+  await expect(mover.getByRole('button', { name: '3 карты вслепую' })).toBeDisabled()
+
+  await table.goBack()
+  await playTurn(mover)
+})
+
+test('only one tab runs the table', async ({ context }) => {
+  const { table, code, phones } = await startParty(context, ['Аня', 'Боря'])
+  await chooseContracts(phones)
+  const second = await context.newPage()
+  await second.goto(`./#/table?room=${code}`)
+  await second.getByRole('button', { name: 'Перехватить управление' }).click()
+  await expect(second.getByRole('heading', { name: /Раунд 1 из 6/ })).toBeVisible()
+  await expect(table.getByRole('heading', { name: 'Этот стол открыт в другой вкладке' })).toBeVisible()
+  await playTurn(await findMover(phones))
+})
+
+test('a wrong code is explained', async ({ page }) => {
+  await page.goto('./#/hand?room=000000')
+  await expect(page.getByText('Партия 000000 не найдена.')).toBeVisible()
+  await page.goto('./#/table?room=000000')
+  await expect(page.getByRole('heading', { name: 'Партия 000000 не найдена' })).toBeVisible()
+})
