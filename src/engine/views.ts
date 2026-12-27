@@ -1,0 +1,71 @@
+import {
+  checkDrawContracts,
+  checkLoadBlind,
+  checkLoadDock,
+  checkTurn,
+  checkVane,
+  currentPlayerId,
+  excessCards,
+  requirePlayer,
+  routeOption,
+  seasonOf,
+} from './checks.ts'
+import { routePoints } from './scoring.ts'
+import { currentWind } from './wind.ts'
+import type { Content, GameState, PlayerId, PrivateView, PublicView } from './types.ts'
+
+/** Lists public fields one by one, so a new secret in the state cannot slip through. */
+export function publicView(content: Content, state: GameState): PublicView {
+  const playerId = currentPlayerId(content, state)
+  return structuredClone({
+    phase: state.phase,
+    round: state.round,
+    rounds: content.balance.rounds,
+    season: seasonOf(content, state.round),
+    wind: currentWind(state),
+    forecast: state.windDeck[state.round] ?? null,
+    turn:
+      state.turn && playerId !== null
+        ? { playerId, actionsLeft: state.turn.actionsLeft, vaneUsed: state.turn.vaneUsed }
+        : null,
+    players: state.playerOrder.map((id) => {
+      const { hand, contracts, offer } = requirePlayer(state, id)
+      return {
+        id,
+        handCount: hand.length,
+        contractCount: contracts.length,
+        choosingContracts: offer !== null,
+        routePoints: routePoints(content, state, id),
+      }
+    }),
+    docks: state.docks,
+    deckCount: state.deck.length,
+    discard: state.discard,
+    contractDeckCount: state.contractDeck.length,
+    routes: state.routes,
+    result: state.result,
+  })
+}
+
+export function privateView(content: Content, state: GameState, playerId: PlayerId): PrivateView {
+  const { hand, contracts, offer } = requirePlayer(state, playerId)
+  return structuredClone({
+    playerId,
+    hand,
+    contracts,
+    offer,
+    options: {
+      docks: state.docks.map((_, dock) => checkLoadDock(content, state, playerId, dock)),
+      loadBlind: checkLoadBlind(content, state, playerId),
+      drawContracts: checkDrawContracts(content, state, playerId),
+      turnVane: checkVane(content, state, playerId),
+      endTurn: {
+        blocked: checkTurn(content, state, playerId),
+        discardCount: excessCards(content, state, playerId),
+      },
+      routes: Object.fromEntries(
+        content.routes.map((route) => [route.id, routeOption(content, state, playerId, route)]),
+      ),
+    },
+  })
+}

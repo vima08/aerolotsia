@@ -6,7 +6,7 @@ import type { GameState, PlayerId } from '../index.ts'
  * If a view changes after this, it leaks a secret. Without a viewer, all private data is replaced.
  */
 export function scramble(state: GameState, viewer?: PlayerId): GameState {
-  const draft = structuredClone(state)
+  const draft = JSON.parse(JSON.stringify(state)) as GameState
   const rng: GameState['rng'] = [draft.rng[1] ^ 5, draft.rng[2], draft.rng[3], draft.rng[0]].map((n) => n >>> 0) as GameState['rng']
   const others = Object.entries(draft.players).flatMap(([id, player]) => (id === viewer ? [] : [player]))
 

@@ -1,12 +1,23 @@
-import { describe, expect, it } from 'vitest'
-import type { Action, GameState } from './index.ts'
-import { createRng } from './rng.ts'
-import { chooseAction } from './testing/bot.ts'
-import { allCards, allContracts, currentPlayer, engine } from './testing/kit.ts'
-import { scramble } from './testing/scramble.ts'
+import { expect, it } from 'vitest'
+import type { Action, GameState } from '../index.ts'
+import { createRng } from '../rng.ts'
+import { chooseAction } from './bot.ts'
+import { allCards, allContracts, currentPlayer, engine } from './kit.ts'
+import { scramble } from './scramble.ts'
 
 const GAMES = 1000
-const BATCHES = 4
+const BATCHES = 8
+const EXERCISED = [
+  'chooseContracts',
+  'loadDock',
+  'loadBlind',
+  'claimRoute',
+  'drawContracts',
+  'turnVane',
+  'endTurn',
+  'deckReshuffled',
+  'ownerCompensated',
+]
 
 const fullDeck = allCards(engine.createGame({ playerIds: ['a', 'b'], seed: [0, 0, 0, 0] })).sort().join()
 
@@ -34,7 +45,7 @@ function checkViews(state: GameState) {
 
 function play(game: number, seen: Map<string, number>) {
   const count = (key: string) => seen.set(key, (seen.get(key) ?? 0) + 1)
-  const playerIds = ['a', 'b', 'c'].slice(0, 2 + (game % 2))
+  const playerIds = ['a', 'b', 'c'].slice(0, 2 + (Math.floor(game / BATCHES) % 2))
   const botRng = createRng([game, 1, 2, 3])
   let state = engine.createGame({ playerIds, seed: [game, 4, 5, 6] })
   checkState(state)
@@ -63,15 +74,14 @@ function play(game: number, seen: Map<string, number>) {
   if (state.result?.winners.length === 0) fail('Nobody won')
 }
 
-describe(`${GAMES} games played by bots`, () => {
-  it.each(Array.from({ length: BATCHES }, (_, batch) => batch))('batch %i breaks no invariant', { timeout: 60_000 }, (batch) => {
+/** Each batch lives in its own test file, so that Vitest plays them in parallel. */
+export function testBatch(batch: number) {
+  it(`${GAMES / BATCHES} bot games of ${GAMES}, batch ${batch}, break no invariant`, { timeout: 120_000 }, () => {
     const seen = new Map<string, number>()
     for (let game = batch; game < GAMES; game += BATCHES) play(game, seen)
 
     expect(seen.get('games')).toBe(GAMES / BATCHES)
     // The bots must really exercise the rules, otherwise the run proves little.
-    for (const type of ['chooseContracts', 'loadDock', 'loadBlind', 'claimRoute', 'drawContracts', 'turnVane', 'endTurn', 'deckReshuffled', 'ownerCompensated']) {
-      expect(seen.get(type), type).toBeGreaterThan(0)
-    }
+    for (const type of EXERCISED) expect(seen.get(type) ?? 0, type).toBeGreaterThan(0)
   })
-})
+}
