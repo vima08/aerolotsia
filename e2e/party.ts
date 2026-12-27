@@ -84,3 +84,96 @@ export async function playTurn(phone: Page) {
   // With two players the same one may open the next season, so only this turn has to be over.
   await expect(phone.getByText('Ваш ход, действий: 0')).toBeHidden()
 }
+
+/** A repeatable source of numbers below `limit` (mulberry32), so that a failed game can be played again. */
+function numbers(seed: number) {
+  let state = seed
+  return (limit: number) => {
+    state = (state + 0x6d2b79f5) | 0
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+    return ((mixed ^ (mixed >>> 14)) >>> 0) % limit
+  }
+}
+
+const cardCount = (phone: Page) => phone.getByRole('heading', { name: /^Груз/ })
+
+/** Presses one button of the turn and does not wait for the answer. */
+async function pressNext(phone: Page) {
+  const quick = { timeout: 5000 }
+  const discard = phone.getByRole('region', { name: 'Сброс лишних карт' })
+  const route = phone.getByRole('region', { name: 'Маршруты' }).locator('button:enabled').first()
+  if (await phone.getByText('Ваш ход, действий: 0').isVisible()) {
+    await phone.getByRole('button', { name: 'Закончить ход' }).click(quick)
+    const done = phone.getByRole('button', { name: 'Сбросить и закончить ход' })
+    if (await discard.isVisible()) {
+      while (!(await done.isVisible())) await discard.locator('button[aria-label^="Добавить"]:enabled').first().click(quick)
+      await done.click(quick)
+    }
+  } else if (await route.isVisible()) {
+    await route.click(quick)
+    await phone.getByRole('button', { name: 'Занять маршрут' }).click(quick)
+  } else {
+    await phone.getByRole('button', { name: '3 карты вслепую' }).click(quick)
+  }
+}
+
+/** Plays to the end, reloading the table and the phones right after a press. */
+export async function playWithReloads(table: Page, phones: Page[], seed: number) {
+  const next = numbers(seed)
+  const results = table.getByRole('region', { name: 'Итоги' })
+  let reloads = 0
+  for (let press = 0; press < 100; press++) {
+    let mover: Page | undefined
+    await expect(async () => {
+      mover = undefined
+      for (const phone of phones) if (await phone.getByText(/^Ваш ход/).isVisible()) mover = phone
+      expect(mover !== undefined || (await results.isVisible())).toBe(true)
+    }).toPass({ intervals: [20, 50, 100], timeout: 20_000 })
+    if (!mover) return { reloads }
+    const active = mover
+    const idle = phones.filter((phone) => phone !== active)
+
+    const before = await Promise.all(idle.map((phone) => cardCount(phone).innerText()))
+    const status = await active.getByRole('status').innerText()
+    try {
+      await pressNext(active)
+    } catch {
+      // A phone that reloaded before the last answer came may still have been showing the old choice.
+      continue
+    }
+    const victims = [[], [], [table], [active], idle, [table, active], [table, ...phones]][next(7)] ?? []
+    await active.waitForTimeout(next(3) * 40)
+    await Promise.all(victims.map((page) => page.reload()))
+    reloads += victims.length
+
+    // Either the move has been made, or the player still has it.
+    const waiting = ['Ждём стол', 'Нет связи', 'Отправляем…']
+    if (!victims.includes(active)) waiting.push(status)
+    await expect(async () => {
+      if (await active.getByRole('region', { name: 'Итоги' }).isVisible()) return
+      expect(waiting).not.toContain(await active.getByRole('status').innerText({ timeout: 1000 }))
+    }).toPass({ intervals: [20, 50, 100], timeout: 20_000 })
+    // A second board gives the first owner a card, so a hand may grow by one but never shrink.
+    for (const [i, phone] of idle.entries()) {
+      const count = (text: string) => Number(/\d+/.exec(text)?.[0])
+      await expect(async () => {
+        if (await phone.getByRole('region', { name: 'Итоги' }).isVisible()) return
+        const now = await cardCount(phone).innerText({ timeout: 1000 })
+        expect(count(now)).toBeGreaterThanOrEqual(count(before[i] ?? ''))
+      }).toPass({ intervals: [20, 50, 100], timeout: 20_000 })
+    }
+  }
+  throw new Error('The game did not finish')
+}
+
+export async function expectSameResults(pages: Page[]) {
+  const results = await Promise.all(
+    pages.map(async (page) => {
+      await expect(page.getByRole('heading', { name: /победа/i })).toBeVisible()
+      return page.getByRole('region', { name: 'Итоги' }).innerText()
+    }),
+  )
+  expect(results[0]).toMatch(/Маршруты/)
+  expect(new Set(results).size).toBe(1)
+}

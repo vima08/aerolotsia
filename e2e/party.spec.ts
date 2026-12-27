@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { chooseContracts, findMover, openTable, playTurn, sitDown, startParty, trackFailures } from './party.ts'
+import { chooseContracts, expectSameResults, findMover, openTable, playTurn, playWithReloads, sitDown, startParty, trackFailures } from './party.ts'
 
 test('two players finish a game, with reloads on the way', async ({ context }) => {
   test.setTimeout(90_000)
@@ -22,18 +22,20 @@ test('two players finish a game, with reloads on the way', async ({ context }) =
     await playTurn(mover)
   }
 
-  const results = await Promise.all(
-    [table, ...phones].map(async (page) => {
-      await expect(page.getByRole('heading', { name: /победа/i })).toBeVisible()
-      return page.getByRole('region', { name: 'Итоги' }).innerText()
-    }),
-  )
-  expect(results[0]).toMatch(/Маршруты/)
-  expect(new Set(results).size).toBe(1)
+  await expectSameResults([table, ...phones])
   expect(failures.flat()).toEqual([])
 
   await table.getByRole('button', { name: 'Новая партия' }).click()
   for (const phone of phones) await expect(phone.getByRole('region', { name: 'Выбор контрактов' })).toBeVisible()
+})
+
+test('any device may reload right after any press', async ({ context }) => {
+  test.setTimeout(120_000)
+  const { table, phones } = await startParty(context, ['Аня', 'Боря'])
+  await chooseContracts(phones)
+  const { reloads } = await playWithReloads(table, phones, 11)
+  expect(reloads).toBeGreaterThan(15)
+  await expectSameResults([table, ...phones])
 })
 
 test('three players start together, and a fourth has no seat', async ({ context }) => {
