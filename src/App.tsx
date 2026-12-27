@@ -1,14 +1,9 @@
-import { lazy, Suspense, useSyncExternalStore } from 'react'
-import { parseRoute } from './shared/route.ts'
+import { lazy, Suspense } from 'react'
+import { useRoute } from './shared/hooks.ts'
 
 // Each mode is a separate chunk: phones must not download table code or art.
 const TableScreen = lazy(() => import('./table/TableScreen.tsx'))
 const HandScreen = lazy(() => import('./hand/HandScreen.tsx'))
-
-function subscribeToHash(onChange: () => void) {
-  window.addEventListener('hashchange', onChange)
-  return () => window.removeEventListener('hashchange', onChange)
-}
 
 function HomeScreen() {
   return (
@@ -26,12 +21,12 @@ function HomeScreen() {
 }
 
 export function App() {
-  const route = useSyncExternalStore(subscribeToHash, () => parseRoute(window.location.hash))
+  const { mode, room } = useRoute()
 
-  if (route === 'home') return <HomeScreen />
+  if (mode === 'home') return <HomeScreen />
   return (
     <Suspense fallback={<p className="screen">Загрузка…</p>}>
-      {route === 'table' ? <TableScreen /> : <HandScreen />}
+      {mode === 'table' ? <TableScreen room={room} /> : <HandScreen room={room} />}
     </Suspense>
   )
 }

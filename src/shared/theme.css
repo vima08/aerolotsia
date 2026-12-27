@@ -52,3 +52,102 @@ body {
   outline: 3px solid var(--coral);
   outline-offset: 3px;
 }
+
+button,
+input {
+  font: inherit;
+}
+
+button.button {
+  border: 0;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.button-quiet {
+  background: transparent;
+  color: var(--paper);
+  border: 2px solid var(--mist) !important;
+}
+
+.panel {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--mist);
+}
+
+.error {
+  color: #ffc2b0;
+}
+
+.cargo-card {
+  display: inline-grid;
+  justify-items: center;
+  gap: 4px;
+  width: 84px;
+  padding: 10px 4px 8px;
+  border: 5px solid;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.cargo-card-gas {
+  outline: 2px dashed var(--ink);
+  outline-offset: -5px;
+}
+
+.cargo-card-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cargo-card-count {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.results {
+  display: grid;
+  gap: 16px;
+}
+
+.results h1,
+.results h2 {
+  margin: 0;
+}
+
+.results h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.results-total {
+  margin-left: auto;
+  font-size: 1.5em;
+}
+
+.results-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  text-align: left;
+}
+
+.results dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  margin: 12px 0 0;
+}
+
+.results dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}

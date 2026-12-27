@@ -1,0 +1,203 @@
+import { useState, type ReactNode } from 'react'
+import { prototypeContent } from '../content/prototype.ts'
+import type { Action, PublicView, Reason, RouteOption } from '../engine/index.ts'
+import type { PrivateSnapshot } from '../net/schema.ts'
+import type { PlayerRoom, Seats } from '../net/transport.ts'
+import { CargoCard } from '../shared/CargoCard.tsx'
+import { CargoIcon } from '../shared/CargoIcon.tsx'
+import { randomId } from '../shared/ids.ts'
+import { CARDS, CARGO, REFUSAL_TEXT, cardsText, findContract, findRoute, pathName } from '../shared/labels.ts'
+import { Results } from '../shared/Results.tsx'
+import { WindAxis } from '../shared/WindAxis.tsx'
+import { ContractChoice, DiscardPanel, RoutePanel, VanePanel } from './panels.tsx'
+
+type Panel = { type: 'route'; id: string } | { type: 'vane' } | { type: 'discard' }
+
+interface Props {
+  room: PlayerRoom
+  seats: Seats
+  game: PublicView
+  rev: number
+  own: PrivateSnapshot
+  tableOnline: boolean
+}
+
+function ActionButton({ blocked, onClick, children }: { blocked: Reason | null; onClick: () => void; children: ReactNode }) {
+  return (
+    <button className="button action" type="button" disabled={blocked !== null} onClick={onClick}>
+      <span className="action-label">{children}</span>
+      {blocked && <small>{REFUSAL_TEXT[blocked]}</small>}
+    </button>
+  )
+}
+
+/** Already shown in the status line, no need to repeat them for every route. */
+const TURN_REASONS: ReadonlySet<Reason> = new Set(['not-your-turn', 'setup-not-finished', 'contract-choice-pending', 'no-actions-left'])
+
+function availability({ blocked, cost }: RouteOption): number {
+  if (!blocked) return 0
+  return cost === null ? 2 : 1
+}
+
+export function HandGame({ room, seats, game, rev, own, tableOnline }: Props) {
+  const { view, reply } = own
+  const { hand, contracts, offer, options } = view
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const [sentId, setSentId] = useState<string | null>(null)
+
+  const answered = sentId !== null && reply?.intentId === sentId
+  const busy = sentId !== null && !answered
+  const refusal = answered ? reply.refusal : null
+
+  const send = (action: Action) => {
+    const intentId = randomId()
+    setSentId(intentId)
+    setPanel(null)
+    void room.sendIntent({ intentId, expectedRev: rev, action })
+  }
+
+  if (game.result) return <Results result={game.result} seats={seats} />
+
+  const myTurn = game.turn?.playerId === view.playerId
+  const mover = game.turn && (seats[game.turn.playerId]?.name ?? 'Игрок')
+  const route = panel?.type === 'route' ? findRoute(panel.id) : undefined
+  const routeOption = route && options.routes[route.id]
+  const routes = prototypeContent.routes
+    .flatMap((item) => {
+      const option = options.routes[item.id]
+      return option ? [{ route: item, option }] : []
+    })
+    .sort((a, b) => availability(a.option) - availability(b.option) || (a.option.cost ?? 0) - (b.option.cost ?? 0))
+
+  const endTurn = () => {
+    if (options.endTurn.discardCount > 0) setPanel({ type: 'discard' })
+    else send({ type: 'endTurn', discard: [] })
+  }
+
+  return (
+    <>
+      <header className="hand-status">
+        <WindAxis axis={game.wind} size={44} />
+        {game.forecast && (
+          <span className="forecast">
+            <WindAxis axis={game.forecast} size={28} />
+            <small>прогноз</small>
+          </span>
+        )}
+        <span>
+          Раунд {game.round}/{game.rounds}
+        </span>
+        <strong role="status">
+          {!tableOnline
+            ? 'Ждём стол'
+            : busy
+              ? 'Отправляем…'
+              : myTurn
+                ? `Ваш ход, действий: ${game.turn?.actionsLeft}`
+                : game.phase === 'setup'
+                  ? offer
+                    ? 'Выберите контракты'
+                    : 'Ждём остальных'
+                  : `Ходит ${mover}`}
+        </strong>
+      </header>
+      {refusal && (
+        <p className="error" role="alert">
+          {REFUSAL_TEXT[refusal]}
+        </p>
+      )}
+
+      {/* The keys drop a half-made choice whenever the table changes. */}
+      <fieldset className="hand-controls" disabled={busy || !tableOnline}>
+        {offer && <ContractChoice key={offer.contracts.join()} offer={offer} onSend={send} />}
+        {route && routeOption && (
+          <RoutePanel key={`${route.id}-${rev}`} route={route} option={routeOption} hand={hand} onSend={send} onClose={() => setPanel(null)} />
+        )}
+        {panel?.type === 'vane' && !options.turnVane && (
+          <VanePanel key={rev} wind={game.wind} hand={hand} onSend={send} onClose={() => setPanel(null)} />
+        )}
+        {panel?.type === 'discard' && options.endTurn.discardCount > 0 && (
+          <DiscardPanel key={rev} hand={hand} count={options.endTurn.discardCount} onSend={send} onClose={() => setPanel(null)} />
+        )}
+
+        <section aria-label="Груз">
+          <h2>Груз: {cardsText(hand.length)}</h2>
+          <div className="cards">
+            {CARDS.filter((kind) => hand.includes(kind)).map((kind) => (
+              <CargoCard key={kind} kind={kind} count={hand.filter((card) => card === kind).length} />
+            ))}
+          </div>
+        </section>
+
+        <section aria-label="Мои контракты" hidden={contracts.length === 0}>
+          <h2>Контракты</h2>
+          <ul className="contracts">
+            {contracts.map(({ id, completion }) => {
+              const contract = findContract(id)
+              return (
+                <li key={id} data-completed={completion !== null}>
+                  <span>{contract ? pathName(contract) : id}</span>
+                  <strong>
+                    {completion && '✓ '}
+                    {contract?.value}
+                    {completion === 'bonus' && ' +2'}
+                  </strong>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+
+        {myTurn && !offer && (
+          <section aria-label="Действия" className="actions">
+            <h2>Погрузка</h2>
+            {options.docks.map((blocked, dock) => (
+              <ActionButton key={dock} blocked={blocked} onClick={() => send({ type: 'loadDock', dock })}>
+                Док {dock + 1}
+                {game.docks[dock]?.map((kind, index) => (
+                  <span key={index} role="img" aria-label={CARGO[kind].name}>
+                    <CargoIcon kind={kind} />
+                  </span>
+                ))}
+              </ActionButton>
+            ))}
+            <ActionButton blocked={options.loadBlind} onClick={() => send({ type: 'loadBlind' })}>
+              3 карты вслепую
+            </ActionButton>
+            <h2>Другое</h2>
+            <ActionButton blocked={options.drawContracts} onClick={() => send({ type: 'drawContracts' })}>
+              Взять контракты
+            </ActionButton>
+            <ActionButton blocked={options.turnVane} onClick={() => setPanel({ type: 'vane' })}>
+              Флюгер
+            </ActionButton>
+            <ActionButton blocked={options.endTurn.blocked} onClick={endTurn}>
+              Закончить ход
+            </ActionButton>
+          </section>
+        )}
+
+        <section aria-label="Маршруты">
+          <h2>Маршруты</h2>
+          <ul className="routes">
+            {routes.map(({ route: item, option }) => (
+              <li key={item.id}>
+                <button type="button" disabled={option.blocked !== null} onClick={() => setPanel({ type: 'route', id: item.id })}>
+                  <span className="route-cargo" role="img" aria-label={CARGO[item.cargo].name}>
+                    <CargoIcon kind={item.cargo} size={28} />
+                  </span>
+                  <span className="route-name">
+                    {pathName(item)}
+                    {option.secondBoard && option.cost !== null && <small>второй борт</small>}
+                    {option.blocked && !TURN_REASONS.has(option.blocked) && <small>{REFUSAL_TEXT[option.blocked]}</small>}
+                  </span>
+                  {option.cost !== null && <strong>{cardsText(option.cost)}</strong>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </fieldset>
+    </>
+  )
+}

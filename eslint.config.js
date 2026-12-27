@@ -23,6 +23,13 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
+    // Phones must not download the dealer, the table or its art.
+    files: ['src/hand/**/*.{ts,tsx}', 'src/shared/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: ['**/table/**', '**/host/**'] }],
+    },
+  },
+  {
     // The rules engine stays pure and deterministic.
     files: ['src/engine/**/*.ts', 'src/content/**/*.ts'],
     rules: {

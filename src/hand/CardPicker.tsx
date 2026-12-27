@@ -1,0 +1,53 @@
+import type { Card } from '../engine/index.ts'
+import { CargoIcon } from '../shared/CargoIcon.tsx'
+import { CARDS, CARGO } from '../shared/labels.ts'
+
+interface Props {
+  hand: readonly Card[]
+  picked: readonly Card[]
+  /** How many cards have to be picked in total. */
+  target: number
+  /** The most cards of one kind that make sense here. */
+  limit?: (kind: Card) => number
+  onChange: (picked: Card[]) => void
+}
+
+/** Cards of one kind are the same, so the player picks amounts instead of single cards. */
+export function CardPicker({ hand, picked, target, limit = () => Infinity, onChange }: Props) {
+  const amount = (cards: readonly Card[], kind: Card) => cards.filter((card) => card === kind).length
+  return (
+    <ul className="picker">
+      {CARDS.map((kind) => {
+        const available = Math.min(limit(kind), amount(hand, kind))
+        const chosen = amount(picked, kind)
+        if (available === 0) return null
+        const { name } = CARGO[kind]
+        return (
+          <li key={kind}>
+            <CargoIcon kind={kind} size={28} />
+            <span>{name}</span>
+            <button
+              type="button"
+              aria-label={`Убрать: ${name}`}
+              disabled={chosen === 0}
+              onClick={() => onChange(picked.toSpliced(picked.indexOf(kind), 1))}
+            >
+              −
+            </button>
+            <output aria-label={`Выбрано: ${name}`}>
+              {chosen} из {available}
+            </output>
+            <button
+              type="button"
+              aria-label={`Добавить: ${name}`}
+              disabled={chosen >= available || picked.length >= target}
+              onClick={() => onChange([...picked, kind])}
+            >
+              +
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

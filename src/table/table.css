@@ -1,0 +1,168 @@
+.table {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) clamp(300px, 25vw, 520px);
+  grid-template-areas: 'map side' 'docks side';
+  gap: 1vw;
+  height: 100dvh;
+  padding: 1vw;
+  font-size: clamp(16px, 1.15vw, 28px);
+}
+
+.table h1,
+.table h2 {
+  margin: 0;
+}
+
+.table-map {
+  grid-area: map;
+  min-height: 0;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.map-names {
+  fill: var(--paper);
+  stroke: var(--sky);
+  stroke-width: 7px;
+  paint-order: stroke;
+  font-size: 32px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.table-docks {
+  grid-area: docks;
+  display: flex;
+  align-items: stretch;
+  gap: 1vw;
+}
+
+.dock {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 160px;
+}
+
+.dock h2 {
+  flex-basis: 100%;
+  font-size: 1.1em;
+}
+
+.dock .cargo-card svg {
+  width: 56px;
+  height: 56px;
+}
+
+.table-decks {
+  margin: 0;
+  align-self: center;
+  white-space: nowrap;
+}
+
+.table-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: 1vw;
+  min-height: 0;
+}
+
+.table-side h1 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 1.7em;
+}
+
+.table-side small {
+  font-size: 0.6em;
+  font-weight: 400;
+}
+
+.table-wind {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.table-wind figure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.players {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.players li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 4px solid transparent;
+  text-align: left;
+}
+
+.players li[aria-current='true'] {
+  border-color: var(--coral);
+}
+
+.players button {
+  margin-left: auto;
+}
+
+.player-points {
+  margin-left: auto;
+  font-size: 2em;
+}
+
+.log {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.log li {
+  padding: 4px 0;
+  opacity: 0.7;
+}
+
+.log li:last-child {
+  opacity: 1;
+}
+
+.lobby {
+  font-size: clamp(16px, 1.4vw, 28px);
+}
+
+.room-code {
+  font-size: clamp(64px, 10vw, 160px);
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-results {
+  display: grid;
+  gap: 24px;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 3vw;
+  font-size: clamp(16px, 1.2vw, 26px);
+}
+
+.table-results > .button {
+  justify-self: center;
+}

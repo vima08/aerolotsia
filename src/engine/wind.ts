@@ -18,6 +18,10 @@ export function buildWindDeck(rng: RngState, rounds: number): Axis[] {
   return shuffle(rng, [...fullSets, ...extra])
 }
 
+export function turnAxis(axis: Axis, rotation: Rotation): Axis {
+  return rotate(axis, ROTATION_STEP[rotation])
+}
+
 export function currentWind(state: GameState): Axis {
   const axis = state.windDeck[state.round - 1]
   if (!axis) throw new Error(`No wind for round ${state.round}`)
