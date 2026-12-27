@@ -1,0 +1,15 @@
+node_modules
+dist
+*.local
+*.log
+.env*
+playwright-report
+test-results
+blob-report
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+# Service accounts must never be committed
+*service-account*.json
+*firebase-adminsdk*.json
