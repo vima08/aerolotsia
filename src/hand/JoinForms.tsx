@@ -1,15 +1,23 @@
 import { useState } from 'react'
 import { COMPANY_COUNT, type Seats } from '../net/transport.ts'
 import { CompanyBadge } from '../shared/companies.tsx'
+import { recallRoom } from '../shared/lastRoom.ts'
 import { hashFor } from '../shared/route.ts'
+import { InstallHint } from './InstallHint.tsx'
 
 export function CodeForm({ missing }: { missing?: string }) {
   const [code, setCode] = useState('')
   const complete = code.length === 6
+  const last = recallRoom('hand')
   return (
     <main className="screen">
       <h1>Рука</h1>
       {missing && <p className="error">Партия {missing} не найдена.</p>}
+      {last && last !== missing && (
+        <a className="button" href={hashFor('hand', last)}>
+          Вернуться в партию {last}
+        </a>
+      )}
       <form
         className="form"
         onSubmit={(event) => {
@@ -31,6 +39,7 @@ export function CodeForm({ missing }: { missing?: string }) {
           Войти
         </button>
       </form>
+      <InstallHint />
     </main>
   )
 }
@@ -79,6 +88,7 @@ export function SeatForm({ seats, uid, onJoin }: SeatFormProps) {
           Сесть
         </button>
       </form>
+      <InstallHint />
     </main>
   )
 }

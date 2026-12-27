@@ -5,8 +5,11 @@ import { createDealer, type Dealer, type TableSnapshot } from '../host/dealer.ts
 import { connecting } from '../net/index.ts'
 import type { HostRoom, Transport } from '../net/transport.ts'
 import { useWatch } from '../shared/hooks.ts'
-import { randomRoomCode, tabId } from '../shared/ids.ts'
+import { Connecting } from '../shared/Connecting.tsx'
+import { exclusiveTabId, randomRoomCode } from '../shared/ids.ts'
+import { recallRoom, rememberRoom } from '../shared/lastRoom.ts'
 import { hashFor } from '../shared/route.ts'
+import { useWakeLock } from '../shared/useWakeLock.ts'
 import { describeEvent } from './describe.ts'
 import { Lobby } from './Lobby.tsx'
 import { TableGame } from './TableGame.tsx'
@@ -15,24 +18,25 @@ import './table.css'
 const LOG_LINES = 5
 
 const engine = createEngine(prototypeContent)
-const session = tabId('session')
+const claimingSession = exclusiveTabId('session')
 
 function newSeed(): Seed {
   const [a = 0, b = 0, c = 0, d = 0] = crypto.getRandomValues(new Uint32Array(4))
   return [a, b, c, d]
 }
 
-async function openRoom(transport: Transport) {
+async function openRoom(transport: Transport, session: string) {
   let code = randomRoomCode()
   while (!(await transport.createRoom(code, session))) code = randomRoomCode()
   window.location.hash = hashFor('table', code)
 }
 
-function NewTable({ transport }: { transport: Transport }) {
+function NewTable({ transport, session }: { transport: Transport; session: string }) {
+  const last = recallRoom('table')
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
   const open = () => {
     setState('busy')
-    openRoom(transport).catch((error: unknown) => {
+    openRoom(transport, session).catch((error: unknown) => {
       console.error(error)
       setState('failed')
     })
@@ -44,6 +48,11 @@ function NewTable({ transport }: { transport: Transport }) {
       <button className="button" type="button" disabled={state === 'busy'} onClick={open}>
         Создать партию
       </button>
+      {last && (
+        <a className="button button-quiet" href={hashFor('table', last)}>
+          Вернуться к партии {last}
+        </a>
+      )}
       {state === 'failed' && (
         <p className="error" role="alert">
           Не получилось создать партию. Проверьте интернет и попробуйте ещё раз.
@@ -58,12 +67,20 @@ function NewTable({ transport }: { transport: Transport }) {
   )
 }
 
-function ActiveTable({ transport, room }: { transport: Transport; room: HostRoom }) {
+interface TableProps {
+  transport: Transport
+  session: string
+}
+
+function ActiveTable({ transport, session, room }: TableProps & { room: HostRoom }) {
+  useWakeLock(true)
   const connected = useWatch(transport.watchConnected)
   const [snapshot, setSnapshot] = useState<TableSnapshot>()
   const [log, setLog] = useState<string[]>([])
   const [failed, setFailed] = useState(false)
   const dealer = useRef<Dealer>(null)
+
+  useEffect(() => rememberRoom('table', room.code), [room])
 
   useEffect(() => {
     let loggedRev = 0
@@ -90,7 +107,7 @@ function ActiveTable({ transport, room }: { transport: Transport; room: HostRoom
       opened.close()
       goOffline()
     }
-  }, [room])
+  }, [room, session])
 
   if (failed) {
     return (
@@ -103,7 +120,7 @@ function ActiveTable({ transport, room }: { transport: Transport; room: HostRoom
       </main>
     )
   }
-  if (!snapshot) return <p className="screen">Загрузка…</p>
+  if (!snapshot) return <Connecting />
 
   const start = () => {
     setLog([])
@@ -144,11 +161,11 @@ function ActiveTable({ transport, room }: { transport: Transport; room: HostRoom
   )
 }
 
-function TableRoom({ transport, code }: { transport: Transport; code: string }) {
+function TableRoom({ transport, session, code }: TableProps & { code: string }) {
   const room = useMemo(() => transport.hostRoom(code), [transport, code])
   const meta = useWatch(room.watchMeta)
 
-  if (meta === undefined) return <p className="screen">Загрузка…</p>
+  if (meta === undefined) return <Connecting />
   if (meta === null) {
     return (
       <main className="screen">
@@ -173,18 +190,23 @@ function TableRoom({ transport, code }: { transport: Transport; code: string }) 
   if (meta.hostSession !== session) {
     return (
       <main className="screen">
-        <h1>Этот стол открыт в другой вкладке</h1>
+        <h1>{meta.hostOnline ? 'Этот стол открыт в другой вкладке' : 'Этот стол сейчас закрыт'}</h1>
         <p>Партией может управлять только один экран.</p>
         <button className="button" type="button" onClick={() => void room.claim(session)}>
-          Перехватить управление
+          {meta.hostOnline ? 'Перехватить управление' : 'Продолжить здесь'}
         </button>
       </main>
     )
   }
-  return <ActiveTable transport={transport} room={room} />
+  return <ActiveTable transport={transport} session={session} room={room} />
 }
 
 export default function TableScreen({ room }: { room: string | null }) {
   const transport = use(connecting)
-  return room === null ? <NewTable transport={transport} /> : <TableRoom key={room} transport={transport} code={room} />
+  const session = use(claimingSession)
+  return room === null ? (
+    <NewTable transport={transport} session={session} />
+  ) : (
+    <TableRoom key={room} transport={transport} session={session} code={room} />
+  )
 }

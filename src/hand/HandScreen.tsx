@@ -4,7 +4,10 @@ import { connecting } from '../net/index.ts'
 import { readPrivateSnapshot, readPublicView } from '../net/schema.ts'
 import { SCHEMA_VERSION, type Transport } from '../net/transport.ts'
 import { CompanyBadge } from '../shared/companies.tsx'
+import { Connecting } from '../shared/Connecting.tsx'
 import { useWatch } from '../shared/hooks.ts'
+import { rememberRoom } from '../shared/lastRoom.ts'
+import { useWakeLock } from '../shared/useWakeLock.ts'
 import { HandGame } from './HandGame.tsx'
 import { CodeForm, SeatForm } from './JoinForms.tsx'
 import { ReclaimSeat } from './ReclaimSeat.tsx'
@@ -32,10 +35,15 @@ function HandRoom({ transport, code }: { transport: Transport; code: string }) {
 
   const seat = seats?.[room.uid]
   const seated = seat !== undefined
-  useEffect(() => (seated ? room.stayOnline() : undefined), [room, seated])
+  useWakeLock(seated)
+  useEffect(() => {
+    if (!seated) return
+    rememberRoom('hand', code)
+    return room.stayOnline()
+  }, [room, code, seated])
 
   if (meta === undefined || seats === undefined || publicNode === undefined || privateNode === undefined) {
-    return <p className="screen">Загрузка…</p>
+    return <Connecting />
   }
   if (meta === null) return <CodeForm missing={code} />
   if (meta.schemaVersion !== SCHEMA_VERSION) {

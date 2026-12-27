@@ -259,3 +259,13 @@
   gap: 12px;
   text-align: left;
 }
+
+.install {
+  max-width: 340px;
+  justify-self: center;
+}
+
+.install summary {
+  min-height: var(--tap);
+  align-content: center;
+}
