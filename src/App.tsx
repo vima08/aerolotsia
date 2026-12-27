@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { ErrorBoundary } from './shared/ErrorBoundary.tsx'
+import { Connecting } from './shared/Connecting.tsx'
 import { useRoute } from './shared/hooks.ts'
+import { UpdateBanner } from './shared/UpdateBanner.tsx'
 
 // Each mode is a separate chunk: phones must not download table code or art.
 const TableScreen = lazy(() => import('./table/TableScreen.tsx'))
@@ -23,13 +25,18 @@ function HomeScreen() {
 
 export function App() {
   const { mode, room } = useRoute()
-
-  if (mode === 'home') return <HomeScreen />
   return (
-    <ErrorBoundary>
-      <Suspense fallback={<p className="screen">Подключаемся…</p>}>
-        {mode === 'table' ? <TableScreen room={room} /> : <HandScreen room={room} />}
-      </Suspense>
-    </ErrorBoundary>
+    <>
+      {mode === 'home' ? (
+        <HomeScreen />
+      ) : (
+        <ErrorBoundary>
+          <Suspense fallback={<Connecting />}>
+            {mode === 'table' ? <TableScreen room={room} /> : <HandScreen room={room} />}
+          </Suspense>
+        </ErrorBoundary>
+      )}
+      <UpdateBanner />
+    </>
   )
 }
