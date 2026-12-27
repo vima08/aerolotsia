@@ -10,6 +10,8 @@ import { exclusiveTabId, randomRoomCode } from '../shared/ids.ts'
 import { recallRoom, rememberRoom } from '../shared/lastRoom.ts'
 import { hashFor } from '../shared/route.ts'
 import { useWakeLock } from '../shared/useWakeLock.ts'
+import { preloadArt } from './art.ts'
+import { Backdrop } from './Backdrop.tsx'
 import { describeEvent } from './describe.ts'
 import { Lobby } from './Lobby.tsx'
 import { TableGame } from './TableGame.tsx'
@@ -81,6 +83,7 @@ function ActiveTable({ transport, session, room }: TableProps & { room: HostRoom
   const dealer = useRef<Dealer>(null)
 
   useEffect(() => rememberRoom('table', room.code), [room])
+  useEffect(preloadArt, [])
 
   useEffect(() => {
     let loggedRev = 0
@@ -147,7 +150,7 @@ function ActiveTable({ transport, session, room }: TableProps & { room: HostRoom
         </div>
       ))}
       {snapshot.game ? (
-        <TableGame game={snapshot.game} seats={snapshot.seats} log={log} onNewGame={start} />
+        <TableGame rev={snapshot.rev} game={snapshot.game} events={snapshot.events} seats={snapshot.seats} log={log} onNewGame={start} />
       ) : (
         <Lobby
           code={room.code}
@@ -204,9 +207,14 @@ function TableRoom({ transport, session, code }: TableProps & { code: string }) 
 export default function TableScreen({ room }: { room: string | null }) {
   const transport = use(connecting)
   const session = use(claimingSession)
-  return room === null ? (
-    <NewTable transport={transport} session={session} />
-  ) : (
-    <TableRoom key={room} transport={transport} session={session} code={room} />
+  return (
+    <>
+      <Backdrop />
+      {room === null ? (
+        <NewTable transport={transport} session={session} />
+      ) : (
+        <TableRoom key={room} transport={transport} session={session} code={room} />
+      )}
+    </>
   )
 }

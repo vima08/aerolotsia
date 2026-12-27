@@ -1,9 +1,9 @@
 import { prototypeBalance } from '../content/balance.ts'
 import { seatOrder } from '../host/dealer.ts'
 import type { Seats, Transport } from '../net/transport.ts'
-import { CompanyBadge } from '../shared/companies.tsx'
 import { hashFor } from '../shared/route.ts'
 import { QrCode } from './QrCode.tsx'
+import { Ship } from './Ship.tsx'
 
 interface Props {
   code: string
@@ -48,7 +48,7 @@ export function Lobby({ code, kind, seats, onStart, onRemove }: Props) {
           return (
             seat && (
               <li key={uid} className="panel">
-                <CompanyBadge color={seat.color} width={64} />
+                <Ship color={seat.color} />
                 <strong>
                   {seat.name}
                   {!seat.online && <em> не на связи</em>}

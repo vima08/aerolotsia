@@ -1,24 +1,29 @@
-import type { PublicView } from '../engine/index.ts'
+import type { GameEvent, PublicView } from '../engine/index.ts'
 import type { Seats } from '../net/transport.ts'
 import { CargoCard } from '../shared/CargoCard.tsx'
-import { CompanyBadge } from '../shared/companies.tsx'
 import { cardsText, plural } from '../shared/labels.ts'
 import { Results } from '../shared/Results.tsx'
 import { WindAxis } from '../shared/WindAxis.tsx'
+import { Decks } from './Decks.tsx'
 import { GameMap } from './GameMap.tsx'
+import { Ship } from './Ship.tsx'
+import { useStage } from './useStage.ts'
 
-interface Props {
+interface PlayfieldProps {
+  rev: number
   game: PublicView
+  /** What has just happened, only for animations. */
+  events: readonly GameEvent[]
   seats: Seats
   log: readonly string[]
-  onNewGame: () => void
 }
 
-export function TableGame({ game, seats, log, onNewGame }: Props) {
+export function TableGame({ onNewGame, ...props }: PlayfieldProps & { onNewGame: () => void }) {
+  const { game, seats } = props
   if (game.result) {
     return (
       <main className="table-results">
-        <Results result={game.result} seats={seats} />
+        <Results result={game.result} seats={seats} company={(color) => <Ship color={color} />} />
         <button className="button" type="button" onClick={onNewGame}>
           Новая партия
         </button>
@@ -26,29 +31,27 @@ export function TableGame({ game, seats, log, onNewGame }: Props) {
     )
   }
 
+  return <Playfield {...props} />
+}
+
+function Playfield({ rev, game, events, seats, log }: PlayfieldProps) {
+  const { root, layer } = useStage(rev, game, events)
   const name = (id: string) => seats[id]?.name ?? 'Игрок'
   return (
-    <main className="table">
+    <main className="table" ref={root}>
       <div className="table-map">
         <GameMap routes={game.routes} seats={seats} />
       </div>
 
       <section className="table-docks" aria-label="Рынок">
         {game.docks.map((cards, dock) => (
-          <div key={dock} className="panel dock">
+          <div key={dock} className="panel dock" data-place={`dock:${dock}`}>
             <h2>Док {dock + 1}</h2>
             {cards.map((kind, index) => (
-              <CargoCard key={index} kind={kind} />
+              <CargoCard key={index} kind={kind} place={`dock:${dock}:${index}`} />
             ))}
           </div>
         ))}
-        <p className="table-decks">
-          Колода: {cardsText(game.deckCount)}
-          <br />
-          Сброс: {cardsText(game.discard.length)}
-          <br />
-          Контракты: {game.contractDeckCount}
-        </p>
       </section>
 
       <aside className="table-side">
@@ -57,7 +60,7 @@ export function TableGame({ game, seats, log, onNewGame }: Props) {
           <small>Сезон {game.season}</small>
         </h1>
         <div className="table-wind">
-          <figure>
+          <figure data-wind>
             <WindAxis axis={game.wind} size={96} />
             <figcaption>Ветер</figcaption>
           </figure>
@@ -71,8 +74,8 @@ export function TableGame({ game, seats, log, onNewGame }: Props) {
 
         <ul className="players" aria-label="Игроки">
           {game.players.map((player) => (
-            <li key={player.id} className="panel" aria-current={game.turn?.playerId === player.id}>
-              <CompanyBadge color={seats[player.id]?.color ?? 0} width={64} />
+            <li key={player.id} className="panel" data-place={`player:${player.id}`} aria-current={game.turn?.playerId === player.id}>
+              <Ship color={seats[player.id]?.color ?? 0} />
               <div>
                 <strong>{name(player.id)}</strong>
                 {seats[player.id]?.online === false && <em> не на связи</em>}
@@ -89,12 +92,16 @@ export function TableGame({ game, seats, log, onNewGame }: Props) {
           ))}
         </ul>
 
+        <Decks game={game} />
+
         <ol className="log" aria-label="Последние события">
           {log.map((line, index) => (
             <li key={index}>{line}</li>
           ))}
         </ol>
       </aside>
+
+      <div className="stage" ref={layer} aria-hidden="true" />
     </main>
   )
 }

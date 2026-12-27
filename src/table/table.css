@@ -1,3 +1,120 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--sky) url('/art/table/sky.webp') center / cover;
+}
+
+.cloud {
+  position: absolute;
+  opacity: 0.4;
+  animation: drift 240s linear infinite;
+}
+
+.cloud-1 {
+  top: 4%;
+  width: 26vw;
+}
+
+.cloud-2 {
+  top: 58%;
+  width: 34vw;
+  animation-duration: 330s;
+  animation-delay: -110s;
+}
+
+.cloud-3 {
+  top: 26%;
+  width: 24vw;
+  opacity: 0.28;
+  animation-duration: 290s;
+  animation-delay: -190s;
+}
+
+.cloud-4 {
+  top: 72%;
+  width: 28vw;
+  animation-duration: 260s;
+  animation-delay: -60s;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-36vw);
+  }
+  to {
+    transform: translateX(104vw);
+  }
+}
+
+/* Cards and gusts of the running animations, above everything on the table. */
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5vw;
+  border-radius: 9%;
+  opacity: 0;
+}
+
+.ghost-contract {
+  width: 7vw;
+}
+
+.gust {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  align-content: space-between;
+  width: 60vw;
+  height: 40vw;
+  opacity: 0;
+}
+
+.gust i {
+  width: 38%;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--paper), transparent);
+}
+
+.gust i:nth-child(3n + 2) {
+  justify-self: center;
+}
+
+.gust i:nth-child(3n) {
+  justify-self: end;
+}
+
+.ship {
+  flex: none;
+  width: 5.6em;
+  height: auto;
+}
+
+.map-ship {
+  transition: transform 600ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud {
+    animation-play-state: paused;
+  }
+
+  .map-ship {
+    transition: none;
+  }
+}
+
 .table {
   display: grid;
   grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) clamp(300px, 25vw, 520px);
@@ -24,14 +141,23 @@
   height: 100%;
 }
 
+.table .panel {
+  background: color-mix(in srgb, var(--mist) 82%, transparent);
+}
+
 .map-names {
-  fill: var(--paper);
-  stroke: var(--sky);
-  stroke-width: 7px;
-  paint-order: stroke;
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 700;
   text-anchor: middle;
+}
+
+.map-names text {
+  fill: var(--paper);
+}
+
+.map-names rect {
+  fill: var(--sky);
+  fill-opacity: 0.86;
 }
 
 .table-docks {
@@ -45,25 +171,53 @@
   display: flex;
   flex: 1 1 0;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-height: 160px;
+  align-content: start;
+  gap: 0.5vw;
+  min-height: calc(5vw * 1.4 + 4.6em);
+  padding: 0.7vw;
 }
 
 .dock h2 {
   flex-basis: 100%;
-  font-size: 1.1em;
+  font-size: 1em;
 }
 
-.dock .cargo-card svg {
-  width: 56px;
-  height: 56px;
+.dock .cargo-card {
+  --card: 5vw;
 }
 
 .table-decks {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  align-items: end;
+  gap: 1vw;
+}
+
+.table-decks figure {
+  display: grid;
+  gap: 6px;
   margin: 0;
-  align-self: center;
-  white-space: nowrap;
+}
+
+.table-decks figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.85em;
+}
+
+.card-face-contract {
+  aspect-ratio: 7 / 5;
+}
+
+.card-face[data-empty='true'] {
+  opacity: 0.25;
+}
+
+.card-slot {
+  aspect-ratio: 5 / 7;
+  border-radius: 9%;
+  outline: 2px dashed var(--mist);
 }
 
 .table-side {
@@ -111,8 +265,10 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  padding: 0.7vw;
   border: 4px solid transparent;
   text-align: left;
+  transition: border-color 300ms;
 }
 
 .players li[aria-current='true'] {
@@ -129,6 +285,12 @@
 }
 
 .log {
+  /* When there is little room, the oldest lines are cut off. */
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -199,6 +361,8 @@
 
 .table-results {
   display: grid;
+  align-content: center;
+  min-height: 100dvh;
   gap: 24px;
   max-width: 1500px;
   margin: 0 auto;
