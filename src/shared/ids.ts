@@ -11,10 +11,35 @@ export function randomRoomCode(): string {
   return String(number % 1_000_000).padStart(6, '0')
 }
 
+const storageKey = (name: string) => `aerolotsia/${name}`
+
 /** An id that survives a reload but differs between tabs. */
 export function tabId(name: string): string {
-  const key = `aerolotsia/${name}`
-  const id = sessionStorage.getItem(key) ?? randomId()
-  sessionStorage.setItem(key, id)
+  const id = sessionStorage.getItem(storageKey(name)) ?? randomId()
+  sessionStorage.setItem(storageKey(name), id)
   return id
+}
+
+/** Holds a browser-wide lock until the page is gone. Resolves to `false` when another page holds it. */
+function holdLock(name: string, patienceMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    navigator.locks
+      .request(name, { signal: AbortSignal.timeout(patienceMs) }, () => {
+        resolve(true)
+        return new Promise<never>(() => undefined)
+      })
+      .catch(() => resolve(false))
+  })
+}
+
+/**
+ * Like `tabId`, but also different in a duplicated tab, which starts with a copy of sessionStorage.
+ * After a reload the old page may need a moment to let the lock go.
+ */
+export async function exclusiveTabId(name: string): Promise<string> {
+  const id = tabId(name)
+  // Locks need HTTPS; without them duplicated tabs cannot be told apart.
+  if (!('locks' in navigator) || (await holdLock(`${storageKey(name)}/${id}`, 1000))) return id
+  sessionStorage.removeItem(storageKey(name))
+  return exclusiveTabId(name)
 }

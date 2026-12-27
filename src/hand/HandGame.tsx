@@ -10,6 +10,7 @@ import { CARDS, CARGO, REFUSAL_TEXT, cardsText, findContract, findRoute, pathNam
 import { Results } from '../shared/Results.tsx'
 import { WindAxis } from '../shared/WindAxis.tsx'
 import { ContractChoice, DiscardPanel, RoutePanel, VanePanel } from './panels.tsx'
+import { isWaiting, type SentIntent } from './waiting.ts'
 
 type Panel = { type: 'route'; id: string } | { type: 'vane' } | { type: 'discard' }
 
@@ -43,21 +44,20 @@ export function HandGame({ room, seats, game, rev, own, link }: Props) {
   const { view, reply } = own
   const { hand, contracts, offer, options } = view
   const [panel, setPanel] = useState<Panel | null>(null)
-  const [sentId, setSentId] = useState<string | null>(null)
+  const [sent, setSent] = useState<SentIntent | null>(null)
   const [undelivered, setUndelivered] = useState(false)
 
-  const answered = sentId !== null && reply?.intentId === sentId
-  const busy = sentId !== null && !answered
-  const refusal = answered ? reply.refusal : null
+  const busy = isWaiting(sent, own, rev, game.phase === 'setup')
+  const refusal = sent !== null && reply?.intentId === sent.id ? reply.refusal : null
 
   const send = (action: Action) => {
     const intentId = randomId()
-    setSentId(intentId)
+    setSent({ id: intentId, rev })
     setPanel(null)
     setUndelivered(false)
     room.sendIntent({ intentId, expectedRev: rev, action }).catch((error: unknown) => {
       console.error(error)
-      setSentId(null)
+      setSent(null)
       setUndelivered(true)
     })
   }

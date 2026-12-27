@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createBrowser } from './testing/browser.ts'
-import type { Meta, Seats } from './transport.ts'
+import type { Meta, Seats, Versioned } from './transport.ts'
 
 describe('local store', () => {
   it('tells other tabs about changes below the watched path only', async () => {
@@ -94,4 +94,24 @@ describe('local transport', () => {
     expect(await room.publish('s2', { secret, private: {} })).toBe(true)
     expect(await room.readSecret()).toEqual(secret)
   })
+})
+
+it('a returning table repeats the last step that nobody heard', async () => {
+  const browser = createBrowser()
+  const { transport } = browser.tab('table')
+  await transport.createRoom('123456', 's1')
+  const phone = browser.tab('ann').transport.playerRoom('123456')
+  let own: Versioned | null = null
+  let table: Versioned | null = null
+  phone.watchPrivate((node) => (own = node))
+  phone.watchPublic((node) => (table = node))
+
+  // The old page managed to save the step but was gone before its message left.
+  const node = { rev: 7, json: '"step"' }
+  browser.storage.setItem('aerolotsia/rooms/123456/private/ann', JSON.stringify(node))
+  browser.storage.setItem('aerolotsia/rooms/123456/public', JSON.stringify(node))
+
+  const stop = browser.tab('table').transport.hostRoom('123456').stayOnline('s1')
+  await vi.waitFor(() => expect([own, table]).toEqual([node, node]))
+  stop()
 })

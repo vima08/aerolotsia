@@ -11,6 +11,7 @@ export function createLocalTransport(store: LocalStore, uid: string, page: Event
       seats: `${room}/seats`,
       seat: (id: string) => `${room}/seats/${id}`,
       public: `${room}/public`,
+      privates: `${room}/private`,
       private: (id: string) => `${room}/private/${id}`,
       secret: `${room}/secret`,
       claims: `${room}/claims`,
@@ -77,11 +78,14 @@ export function createLocalTransport(store: LocalStore, uid: string, page: Event
         writeMeta({ hostUid: uid, hostSession: session, hostOnline: true, schemaVersion: SCHEMA_VERSION })
         return Promise.resolve()
       },
-      stayOnline: (session) =>
-        presence((hostOnline) => {
+      stayOnline: (session) => {
+        // A page that was closed right after a step has saved it, but its message may have been lost.
+        store.repeat([at.public, at.privates])
+        return presence((hostOnline) => {
           const meta = readMeta(store.read(at.meta))
           if (meta?.hostSession === session && meta.hostOnline !== hostOnline) writeMeta({ ...meta, hostOnline })
-        }),
+        })
+      },
       publish: (session, publication) => {
         if (readMeta(store.read(at.meta))?.hostSession !== session) return Promise.resolve(false)
         const changes: Record<string, string | null> = {}

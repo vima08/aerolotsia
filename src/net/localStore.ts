@@ -59,6 +59,12 @@ export class LocalStore {
     this.apply(changes)
   }
 
+  /** Sends the current values below `paths` to the other tabs again. */
+  repeat(paths: string[]) {
+    const known = [...this.values].filter(([key]) => paths.some((path) => key === path || key.startsWith(`${path}/`)))
+    this.channel.postMessage(Object.fromEntries(known))
+  }
+
   /** Calls the listener now and after every change of `path` or anything below it. */
   watch(path: string, listener: () => void): Unsubscribe {
     const watcher = { path, listener }
