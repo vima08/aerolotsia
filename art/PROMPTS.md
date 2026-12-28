@@ -226,3 +226,83 @@ Vertical 5:7 cargo card, flat straight-on full card face with softly rounded cor
 Original illustration for an indie board game about airships and floating islands. A plate from an imaginary sky-navigation atlas. Matte gouache in bold flat shapes, subtle tooth of cold pressed paper within the paint, fine slightly uneven near-black ink contours, sparse dry brush marks. Deep petrol #12343B shadows, mist #2D5A60, warm paper #F3E7D0, ink #1B1F24, coral #E4572E. Upper left lighting. Whimsical lived-in peaceful world before dawn. One centered subject with a clear silhouette, fully visible, small clear margins. True transparent background outside the subject, no cast shadow outside it, no scenery. No text, lettering, numerals, logos, watermarks, trains, rails, weapons, neon, photorealism or 3D rendering.
 Wide landscape 2:1 sprite. A single cheerful civilian courier airship in side profile, rounded nose pointing RIGHT, tail fins and a fluttering coral pennant at LEFT, seen slightly from above. Elongated plump sewn fabric envelope in coral #E4572E with three broad curved cream vertical stripes across the middle. A small suspended petrol boat-shaped cabin with warm lit windows, a rear propeller and a few fine taut rigging lines. Graphic silhouette, simple large shapes, no clouds.
 ```
+
+## [Почта](source/island-pochta.png)
+
+Образцы — `island-fonar.png` и `island-rog.png`. Фон прозрачный.
+
+```text
+Original indie game art for an imaginary sky-navigation atlas. Match the supplied approved illustration's hand, fine uneven dark ink contours, matte gouache shapes, fine paper grain, upper left light, deep petrol #12343B shadows, mist #2D5A60, warm paper #F3E7D0, ink #1B1F24, occasional coral #E4572E. Peaceful, whimsical, lived-in world before dawn. No letters, text, digits, logos, watermarks, trains, rails, weapons, neon, realism or 3D. Square transparent sprite. Replace the entire lighthouse and glass garden with this new floating island: A cluster of tall round dovecote towers of different heights, dotted with arched nesting holes, wooden perches, a few white birds, one small sorting hut. Short tapering dark rocky underside, warm windows, tiny coral pennant. Gentle 30 degree overhead view. Strong silhouette at 120px. Centered, fully visible with small clear margins. No surrounding sky, clouds or ground.
+```
+
+## [Компас](source/island-kompas.png)
+
+Образцы — `island-fonar.png` и `island-rog.png`. Фон прозрачный.
+
+```text
+Original indie game art for an imaginary sky-navigation atlas. Match the supplied approved illustration's hand, fine uneven dark ink contours, matte gouache shapes, fine paper grain, upper left light, deep petrol #12343B shadows, mist #2D5A60, warm paper #F3E7D0, ink #1B1F24, occasional coral #E4572E. Peaceful, whimsical, lived-in world before dawn. No letters, text, digits, logos, watermarks, trains, rails, weapons, neon, realism or 3D. Square transparent sprite. Replace the entire lighthouse and glass garden with this new floating island: A giant brass armillary sphere tilted askew on a stone observatory terrace, with a small domed keeper's house beside it. No letters or marks on the rings. Short tapering dark rocky underside, warm windows, tiny coral pennant. Gentle 30 degree overhead view. Strong silhouette at 120px. Centered, fully visible with small clear margins. No surrounding sky, clouds or ground.
+```
+
+## [Грибы](source/island-griby.png)
+
+Образцы — `island-fonar.png` и `island-rog.png`. Фон прозрачный.
+
+```text
+Original indie game art for an imaginary sky-navigation atlas. Match the supplied approved illustration's hand, fine uneven dark ink contours, matte gouache shapes, fine paper grain, upper left light, deep petrol #12343B shadows, mist #2D5A60, warm paper #F3E7D0, ink #1B1F24, occasional coral #E4572E. Peaceful, whimsical, lived-in world before dawn. No letters, text, digits, logos, watermarks, trains, rails, weapons, neon, realism or 3D. Square transparent sprite. Replace the entire lighthouse and glass garden with this new floating island: Enormous shelf mushrooms growing in tiers from one leaning trunk, with tiny houses and lit windows on top of the caps, joined by ladders. Short tapering dark rocky underside, warm windows, tiny coral pennant. Gentle 30 degree overhead view. Strong silhouette at 120px. Centered, fully visible with small clear margins. No surrounding sky, clouds or ground.
+```
+
+## [Улей](source/island-uley.png)
+
+Образцы — `island-fonar.png` и `island-rog.png`. Фон прозрачный.
+
+```text
+Original indie game art for an imaginary sky-navigation atlas. Match the supplied approved illustration's hand, fine uneven dark ink contours, matte gouache shapes, fine paper grain, upper left light, deep petrol #12343B shadows, mist #2D5A60, warm paper #F3E7D0, ink #1B1F24, occasional coral #E4572E. Peaceful, whimsical, lived-in world before dawn. No letters, text, digits, logos, watermarks, trains, rails, weapons, neon, realism or 3D. Square transparent sprite. Replace the entire lighthouse and glass garden with this new floating island: A rounded golden rock shaped like a wild beehive, with large hexagonal amber cells glowing from within and little balconies around it. Short tapering dark rocky underside, warm windows, tiny coral pennant. Gentle 30 degree overhead view. Strong silhouette at 120px. Centered, fully visible with small clear margins. No surrounding sky, clouds or ground.
+```
+
+## [Ключ](source/island-klyuch.png)
+
+Образцы — `island-fonar.png` и `island-rog.png`. Фон прозрачный.
+
+```text
+Original indie game art for an imaginary sky-navigation atlas. Match the supplied approved illustration's hand, fine uneven dark ink contours, matte gouache shapes, fine paper grain, upper left light, deep petrol #12343B shadows, mist #2D5A60, warm paper #F3E7D0, ink #1B1F24, occasional coral #E4572E. Peaceful, whimsical, lived-in world before dawn. No letters, text, digits, logos, watermarks, trains, rails, weapons, neon, realism or 3D. Square transparent sprite. Replace the entire lighthouse and glass garden with this new floating island: A tall split cliff with one broad turquoise waterfall that pours off the island's edge and dissolves into mist below, a small water-keeper's hut on top. Short tapering dark rocky underside, warm windows, tiny coral pennant. Gentle 30 degree overhead view. Strong silhouette at 120px. Centered, fully visible with small clear margins. No surrounding sky, clouds or ground.
+```
+
+## [Кит](source/island-kit.png)
+
+Образцы — `island-fonar.png` и `island-rog.png`. Фон прозрачный.
+
+```text
+Original indie game art for an imaginary sky-navigation atlas. Match the supplied approved illustration's hand, fine uneven dark ink contours, matte gouache shapes, fine paper grain, upper left light, deep petrol #12343B shadows, mist #2D5A60, warm paper #F3E7D0, ink #1B1F24, occasional coral #E4572E. Peaceful, whimsical, lived-in world before dawn. No letters, text, digits, logos, watermarks, trains, rails, weapons, neon, realism or 3D. Square transparent sprite. Replace the entire lighthouse and glass garden with this new floating island: An island whose rock is shaped like a sleeping whale, with a gentle closed eye, a raised tail and a small village with trees on its back. Short tapering dark rocky underside, warm windows, tiny coral pennant. Gentle 30 degree overhead view. Strong silhouette at 120px. Centered, fully visible with small clear margins. No surrounding sky, clouds or ground.
+```
+
+## [Мельница](source/island-melnitsa.png)
+
+Образцы — `island-fonar.png` и `island-rog.png`. Фон прозрачный.
+
+```text
+Original indie game art for an imaginary sky-navigation atlas. Match the supplied approved illustration's hand, fine uneven dark ink contours, matte gouache shapes, fine paper grain, upper left light, deep petrol #12343B shadows, mist #2D5A60, warm paper #F3E7D0, ink #1B1F24, occasional coral #E4572E. Peaceful, whimsical, lived-in world before dawn. No letters, text, digits, logos, watermarks, trains, rails, weapons, neon, realism or 3D. Square transparent sprite. Replace the entire lighthouse and glass garden with this new floating island: One big old windmill with four patched ivory sailcloth blades on a grassy mound, with a crooked wooden body and flour sacks at the door. Short tapering dark rocky underside, warm windows, tiny coral pennant. Gentle 30 degree overhead view. Strong silhouette at 120px. Centered, fully visible with small clear margins. No surrounding sky, clouds or ground.
+```
+
+## [Котёл](source/island-kotel.png)
+
+Образцы — `island-fonar.png` и `island-rog.png`. Фон прозрачный.
+
+```text
+Original indie game art for an imaginary sky-navigation atlas. Match the supplied approved illustration's hand, fine uneven dark ink contours, matte gouache shapes, fine paper grain, upper left light, deep petrol #12343B shadows, mist #2D5A60, warm paper #F3E7D0, ink #1B1F24, occasional coral #E4572E. Peaceful, whimsical, lived-in world before dawn. No letters, text, digits, logos, watermarks, trains, rails, weapons, neon, realism or 3D. Square transparent sprite. Replace the entire lighthouse and glass garden with this new floating island: A wide round crater holding a steaming turquoise hot spring, with wooden bathhouses and lanterns around the rim and soft curls of steam. Short tapering dark rocky underside, warm windows, tiny coral pennant. Gentle 30 degree overhead view. Strong silhouette at 120px. Centered, fully visible with small clear margins. No surrounding sky, clouds or ground.
+```
+
+## [Якорь](source/island-yakor.png)
+
+Образцы — `island-fonar.png` и `island-rog.png`. Фон прозрачный.
+
+```text
+Original indie game art for an imaginary sky-navigation atlas. Match the supplied approved illustration's hand, fine uneven dark ink contours, matte gouache shapes, fine paper grain, upper left light, deep petrol #12343B shadows, mist #2D5A60, warm paper #F3E7D0, ink #1B1F24, occasional coral #E4572E. Peaceful, whimsical, lived-in world before dawn. No letters, text, digits, logos, watermarks, trains, rails, weapons, neon, realism or 3D. Square transparent sprite. Replace the entire lighthouse and glass garden with this new floating island: A steep rock gripped by a colossal weathered iron ship's anchor that hangs from its side on a thick chain, with a small chandler's cottage on top. Short tapering dark rocky underside, warm windows, tiny coral pennant. Gentle 30 degree overhead view. Strong silhouette at 120px. Centered, fully visible with small clear margins. No surrounding sky, clouds or ground.
+```
+
+## [Полмоста](source/island-polmosta.png)
+
+Образцы — `island-fonar.png` и `island-rog.png`. Фон прозрачный.
+
+```text
+Original indie game art for an imaginary sky-navigation atlas. Match the supplied approved illustration's hand, fine uneven dark ink contours, matte gouache shapes, fine paper grain, upper left light, deep petrol #12343B shadows, mist #2D5A60, warm paper #F3E7D0, ink #1B1F24, occasional coral #E4572E. Peaceful, whimsical, lived-in world before dawn. No letters, text, digits, logos, watermarks, trains, rails, weapons, neon, realism or 3D. Square transparent sprite. Replace the entire lighthouse and glass garden with this new floating island: One half of a grand stone arch bridge that breaks off in mid-air, with little houses built on the bridge deck and one supporting pier on the rock. Short tapering dark rocky underside, warm windows, tiny coral pennant. Gentle 30 degree overhead view. Strong silhouette at 120px. Centered, fully visible with small clear margins. No surrounding sky, clouds or ground.
+```
