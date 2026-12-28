@@ -1,61 +1,23 @@
 import { MAPS } from '../content/maps.ts'
 import { FIELD } from '../content/prototype.ts'
-import type { Island, MapId, PublicView, Route } from '../engine/index.ts'
+import type { MapId, PublicView, Route } from '../engine/index.ts'
 import type { Seats } from '../net/transport.ts'
 import { CargoIcon } from '../shared/CargoIcon.tsx'
 import { CompanyPatterns } from '../shared/companies.tsx'
-import { CARGO } from '../shared/labels.ts'
+import { CARGO, findRoute } from '../shared/labels.ts'
 import { islandArt, shipArt } from './art.ts'
-
-interface Look {
-  island: number
-  /** From the middle of an island to the first cell of a route. */
-  gap: number
-  track: number
-  cellGap: number
-  ship: { width: number; height: number }
-  sign: number
-  signOffset: number
-  caption: { font: number; letter: number; padding: number; height: number }
-  /** The painted islands and their captions need a little more room at the bottom than at the top. */
-  top: number
-}
-
-const LOOKS: Readonly<Record<MapId, Look>> = {
-  small: {
-    island: 176,
-    gap: 74,
-    track: 28,
-    cellGap: 8,
-    ship: { width: 132, height: 66 },
-    sign: 23,
-    signOffset: 42,
-    caption: { font: 30, letter: 17, padding: 26, height: 38 },
-    top: 36,
-  },
-  full: {
-    island: 134,
-    gap: 56,
-    track: 25,
-    cellGap: 6,
-    ship: { width: 108, height: 54 },
-    sign: 19,
-    signOffset: 35,
-    caption: { font: 24, letter: 13.6, padding: 20, height: 31 },
-    top: 26,
-  },
-}
+import { LOOKS, linesOf, type Look } from './look.ts'
+import { signPoint, signSides, steepness, type Line } from './signs.ts'
 
 interface Owner {
   id: string
   color: number
 }
 
-interface Track {
+interface Track extends Line {
   look: Look
   route: Route
-  from: Island
-  to: Island
+  signSide: number
   owners: Owner[]
 }
 
@@ -93,9 +55,6 @@ function Cells({ look, route, from, to, owners }: Track) {
   )
 }
 
-/** 0 for a horizontal route, 1 for a vertical one. */
-const steepness = ({ from, to }: Track) => Math.abs(to.y - from.y) / Math.hypot(to.x - from.x, to.y - from.y)
-
 /** One airship flies in the middle of its route, two share it. Steep routes keep clear of the caption below the upper island. */
 function berth(track: Track, place: number): number {
   const steep = steepness(track)
@@ -126,13 +85,8 @@ function Ships(track: Track) {
 }
 
 function CargoSign(track: Track) {
-  const { look, route, from, to, owners } = track
-  const [dx, dy] = [to.x - from.x, to.y - from.y]
-  const length = Math.hypot(dx, dy)
-  // An airship is wide, so on a steep route the sign moves further aside.
-  const offset = look.signOffset + (owners.length > 0 ? 10 + 26 * steepness(track) : 0)
-  const x = (from.x + to.x) / 2 + (dy / length) * offset
-  const y = (from.y + to.y) / 2 - (dx / length) * offset
+  const { look, route, owners, signSide } = track
+  const { x, y } = signPoint(track, signSide, look.signOffset, owners.length > 0)
   return (
     <g transform={`translate(${x} ${y})`}>
       <circle r={look.sign} fill="#F3E7D0" stroke="#1B1F24" strokeWidth="2.5" />
@@ -146,14 +100,12 @@ export function GameMap({ map, routes, seats }: { map: MapId; routes: PublicView
   const look = LOOKS[map]
   const { caption } = look
   const content = MAPS[map]
-  const islands = new Map(content.islands.map((island) => [island.id, island]))
-  const tracks = content.routes.flatMap<Track>((route) => {
-    const [a, b] = [islands.get(route.a), islands.get(route.b)]
-    if (!a || !b) return []
-    const owners = (routes[route.id] ?? []).map((id) => ({ id, color: seats[id]?.color ?? 0 }))
-    // From left to right, so that the sign always hangs above the track and airships fly forward.
-    const [from, to] = a.x <= b.x ? [a, b] : [b, a]
-    return [{ look, route, from, to, owners }]
+  const lines = linesOf(content)
+  const sides = signSides(lines, look.signOffset, look.sign)
+  const tracks = lines.flatMap<Track>((line) => {
+    const route = findRoute(map, line.id)
+    const owners = (routes[line.id] ?? []).map((id) => ({ id, color: seats[id]?.color ?? 0 }))
+    return route ? [{ ...line, look, route, owners, signSide: sides.get(line.id) ?? 1 }] : []
   })
 
   return (
