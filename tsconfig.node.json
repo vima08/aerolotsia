@@ -19,5 +19,5 @@
     "noFallthroughCasesInSwitch": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["*.config.ts", "e2e", "emulator"]
+  "include": ["*.config.ts", "e2e", "emulator", "scripts"]
 }
