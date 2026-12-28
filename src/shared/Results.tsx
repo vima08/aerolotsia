@@ -25,7 +25,8 @@ export function Results({ result, seats, company = (color) => <CompanyBadge colo
           .map((player) => (
             <article key={player.playerId} className="panel">
               <h2>
-                {company(seats[player.playerId]?.color ?? 0)} {name(player.playerId)}
+                {company(seats[player.playerId]?.color ?? 0)}
+                <span className="results-name">{name(player.playerId)}</span>
                 <strong className="results-total">{player.total}</strong>
               </h2>
               <dl>

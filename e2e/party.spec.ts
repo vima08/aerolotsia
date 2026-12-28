@@ -54,6 +54,25 @@ test('three players start together, and a fourth has no seat', async ({ context 
   await expect(late.getByRole('heading', { name: 'Партия уже идёт' })).toBeVisible()
 })
 
+test('the results of three players with long names stay inside their panels', async ({ context }) => {
+  test.slow()
+  const { table, phones } = await startParty(context, ['Константин-Марий', 'Ann', 'WWWWWWWWWWWWWWWW'])
+  await chooseContracts(phones)
+  for (let turn = 0; turn < 18; turn++) await playTurn(await findMover(phones))
+  await expect(table.getByRole('heading', { name: /победа/i })).toBeVisible()
+
+  for (const [width, height] of [[1920, 1080], [1837, 956], [1280, 720], [1024, 768]] as const) {
+    await table.setViewportSize({ width, height })
+    const spills = await table.locator('.results article').evaluateAll((panels) =>
+      panels.flatMap((panel) => {
+        const edge = panel.getBoundingClientRect().right
+        return [...panel.querySelectorAll('h2 > *, dd')].filter((part) => part.getBoundingClientRect().right > edge - 8).map((part) => part.textContent)
+      }),
+    )
+    expect(spills, `${width} px`).toEqual([])
+  }
+})
+
 test('a player who has lost the tab gets the seat back', async ({ context }) => {
   const { table, code, phones } = await startParty(context, ['Аня', 'Боря'])
   await chooseContracts(phones)
