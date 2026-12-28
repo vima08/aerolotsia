@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseContracts, findMover, playTurn, startParty, trackFailures } from './party.ts'
+import { chooseContracts, findMover, openTable, playTurn, sitDown, startParty, trackFailures } from './party.ts'
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } })
 
@@ -41,6 +41,19 @@ test('nothing flies when motion is unwelcome', async ({ context }) => {
   await playTurn(mover)
   await findMover(phones)
   expect(await stageSeen(table)).toBe(0)
+})
+
+test('every island of the full map has its picture', async ({ context }) => {
+  const { table, code } = await openTable(context)
+  const phones = [await sitDown(context, code, 'Аня'), await sitDown(context, code, 'Боря')]
+  await table.getByRole('radio', { name: /Полная/ }).check()
+  await table.getByRole('button', { name: 'Начать партию' }).click()
+  await chooseContracts(phones)
+  const answers = await table.evaluate(async () => {
+    const files = [...document.querySelectorAll('.map image[href*="island"]')].map((image) => image.getAttribute('href') ?? '')
+    return Promise.all(files.map(async (file) => (await fetch(file)).headers.get('content-type')))
+  })
+  expect(answers).toEqual(Array(18).fill('image/webp'))
 })
 
 test('every picture loads, and phones do not download those of the table', async ({ context }) => {

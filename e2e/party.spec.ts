@@ -1,5 +1,19 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { chooseContracts, expectSameResults, findMover, openTable, playTurn, playWithReloads, sitDown, startParty, trackFailures } from './party.ts'
+
+/** The final scores stay inside their panels on any screen. */
+async function expectNothingSpills(table: Page) {
+  for (const [width, height] of [[1920, 1080], [1837, 956], [1280, 720], [1024, 768]] as const) {
+    await table.setViewportSize({ width, height })
+    const spills = await table.locator('.results article').evaluateAll((panels) =>
+      panels.flatMap((panel) => {
+        const edge = panel.getBoundingClientRect().right
+        return [...panel.querySelectorAll('h2 > *, dd')].filter((part) => part.getBoundingClientRect().right > edge - 8).map((part) => part.textContent)
+      }),
+    )
+    expect(spills, `${width} px`).toEqual([])
+  }
+}
 
 test('two players finish a game, with reloads on the way', async ({ context }) => {
   test.setTimeout(90_000)
@@ -61,16 +75,46 @@ test('the results of three players with long names stay inside their panels', as
   for (let turn = 0; turn < 18; turn++) await playTurn(await findMover(phones))
   await expect(table.getByRole('heading', { name: /победа/i })).toBeVisible()
 
-  for (const [width, height] of [[1920, 1080], [1837, 956], [1280, 720], [1024, 768]] as const) {
-    await table.setViewportSize({ width, height })
-    const spills = await table.locator('.results article').evaluateAll((panels) =>
-      panels.flatMap((panel) => {
-        const edge = panel.getBoundingClientRect().right
-        return [...panel.querySelectorAll('h2 > *, dd')].filter((part) => part.getBoundingClientRect().right > edge - 8).map((part) => part.textContent)
-      }),
-    )
-    expect(spills, `${width} px`).toEqual([])
-  }
+  await expectNothingSpills(table)
+})
+
+test('five players finish a game on the full map', async ({ context }) => {
+  test.setTimeout(120_000)
+  const { table, code } = await openTable(context)
+  const phones = []
+  for (const name of ['Аня', 'Боря', 'Вера', 'Геннадий', 'Константин-Марий']) phones.push(await sitDown(context, code, name))
+  const failures = [table, ...phones].map(trackFailures)
+  await expect(table.getByRole('radio', { name: /Малая/ })).toBeDisabled()
+  await expect(table.getByRole('radio', { name: /Полная/ })).toBeChecked()
+  await table.setViewportSize({ width: 1366, height: 768 })
+  await expect(table.getByRole('button', { name: 'Начать партию' })).toBeInViewport({ ratio: 1 })
+  await table.setViewportSize({ width: 1920, height: 1080 })
+  await table.getByRole('button', { name: 'Начать партию' }).click()
+  await expect(table.locator('.map-names text')).toHaveCount(18)
+  await chooseContracts(phones)
+
+  // The phone can list the routes of one island only.
+  const mover = await findMover(phones)
+  const routes = mover.getByRole('region', { name: 'Маршруты' }).getByRole('listitem')
+  await expect(routes).toHaveCount(35)
+  await mover.getByLabel('Остров', { exact: true }).selectOption('Тёплый Котёл')
+  await expect(routes).toHaveCount(5)
+  await mover.getByLabel('Остров', { exact: true }).selectOption('Все острова')
+
+  for (let turn = 0; turn < 45; turn++) await playTurn(await findMover(phones))
+  await expectSameResults([table, ...phones])
+  await expect(table.getByRole('radio', { name: /Малая/ })).toBeDisabled()
+  await expectNothingSpills(table)
+  expect(failures.flat()).toEqual([])
+})
+
+test('two players may choose the full map', async ({ context }) => {
+  const { table, code } = await openTable(context)
+  const phones = [await sitDown(context, code, 'Аня'), await sitDown(context, code, 'Боря')]
+  await table.getByRole('radio', { name: /Полная/ }).check()
+  await table.getByRole('button', { name: 'Начать партию' }).click()
+  await expect(table.getByRole('heading', { name: 'Раунд 1 из 9' })).toBeVisible()
+  for (const phone of phones) await expect(phone.getByRole('region', { name: 'Выбор контрактов' })).toBeVisible()
 })
 
 test('a player who has lost the tab gets the seat back', async ({ context }) => {
