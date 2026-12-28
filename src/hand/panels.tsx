@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Action, Axis, Card, ContractOffer, Route, RouteOption } from '../engine/index.ts'
+import type { Action, Axis, Card, ContractOffer, MapId, Route, RouteOption } from '../engine/index.ts'
 import { turnAxis } from '../engine/wind.ts'
 import { AXIS_NAMES, CARDS, CARGO, REFUSAL_TEXT, cardsText, findContract, pathName } from '../shared/labels.ts'
 import { WindAxis } from '../shared/WindAxis.tsx'
@@ -8,7 +8,7 @@ import { CardPicker } from './CardPicker.tsx'
 
 type Send = (action: Action) => void
 
-export function ContractChoice({ offer, onSend }: { offer: ContractOffer; onSend: Send }) {
+export function ContractChoice({ map, offer, onSend }: { map: MapId; offer: ContractOffer; onSend: Send }) {
   const [keep, setKeep] = useState<string[]>(offer.contracts)
   const toggle = (id: string) => setKeep(keep.includes(id) ? keep.filter((other) => other !== id) : [...keep, id])
   const missing = offer.minKept - keep.length
@@ -18,7 +18,7 @@ export function ContractChoice({ offer, onSend }: { offer: ContractOffer; onSend
       <p>Не меньше {offer.minKept}. Невыполненный контракт отнимет половину своей ценности.</p>
       <ul className="choices">
         {offer.contracts.map((id) => {
-          const contract = findContract(id)
+          const contract = findContract(map, id)
           return (
             <li key={id}>
               <label>

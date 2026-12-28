@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Axis, Content, Island, Route } from '../engine/types.ts'
-import { fullContent } from './full.ts'
-import { FIELD, prototypeContent } from './prototype.ts'
+import { MAPS } from './maps.ts'
+import { FIELD } from './prototype.ts'
 
 const maps: [string, Content, number[]][] = [
-  ['prototype', prototypeContent, [8, 14, 14]],
-  ['full', fullContent, [18, 35, 36]],
+  ['small', MAPS.small, [8, 14, 14]],
+  ['full', MAPS.full, [18, 35, 36]],
 ]
 
 describe.each(maps)('%s map', (_name, content, size) => {

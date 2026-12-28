@@ -1,5 +1,5 @@
-import { prototypeContent } from '../content/prototype.ts'
-import type { Axis, Card, Contract, Route } from '../engine/index.ts'
+import { MAP_IDS, MAPS } from '../content/maps.ts'
+import type { Axis, Card, Contract, MapId, Route } from '../engine/index.ts'
 import type { Refusal } from '../net/schema.ts'
 
 export const CARGO: Readonly<Record<Card | 'mixed', { name: string; color: string }>> = {
@@ -27,7 +27,10 @@ export const COMPANY_NAMES = ['Полоса', 'Ромб', 'Чешуя', 'Точ�
 /** Clockwise from the horizontal line, for drawing. */
 export const AXIS_ANGLES: Readonly<Record<Axis, number>> = { EW: 0, 'NE-SW': -45, NS: 90, 'NW-SE': 45 }
 
-const islandNames = new Map(prototypeContent.islands.map(({ id, name }) => [id, name]))
+export const MAP_NAMES: Readonly<Record<MapId, string>> = { small: 'Малая', full: 'Полная' }
+
+/** An island has the same name on every map. */
+const islandNames = new Map(MAP_IDS.flatMap((map) => MAPS[map].islands.map(({ id, name }) => [id, name])))
 
 export function islandName(id: string): string {
   return islandNames.get(id) ?? id
@@ -37,12 +40,12 @@ export function pathName({ a, b }: Pick<Route | Contract, 'a' | 'b'>): string {
   return `${islandName(a)} — ${islandName(b)}`
 }
 
-export function findRoute(id: string): Route | undefined {
-  return prototypeContent.routes.find((route) => route.id === id)
+export function findRoute(map: MapId, id: string): Route | undefined {
+  return MAPS[map].routes.find((route) => route.id === id)
 }
 
-export function findContract(id: string): Contract | undefined {
-  return prototypeContent.contracts.find((contract) => contract.id === id)
+export function findContract(map: MapId, id: string): Contract | undefined {
+  return MAPS[map].contracts.find((contract) => contract.id === id)
 }
 
 /** Russian has three plural forms: 1 карта, 2 карты, 5 карт. */

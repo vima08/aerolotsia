@@ -146,7 +146,6 @@
 }
 
 .map-names {
-  font-size: 30px;
   font-weight: 700;
   text-anchor: middle;
 }
@@ -284,6 +283,39 @@
   font-size: 2em;
 }
 
+/* Four or five companies leave less room for the rest of the column. */
+.table-side:has(.players > :nth-child(4)) {
+  gap: 0.7vw;
+
+  .players {
+    gap: 0.4vw;
+  }
+
+  .players li {
+    padding: 0.25vw 0.7vw;
+    border-width: 3px;
+    line-height: 1.25;
+  }
+
+  .ship {
+    width: 4.4em;
+  }
+
+  .table-wind svg {
+    height: auto;
+    max-width: 4em;
+  }
+
+  .table-decks {
+    grid-template-columns: 4.2em 4.2em 5.9em;
+    justify-content: space-between;
+  }
+
+  .table-decks figcaption {
+    font-size: 0.75em;
+  }
+}
+
 .log {
   /* When there is little room, the oldest lines are cut off. */
   display: flex;
@@ -307,11 +339,104 @@
 }
 
 .lobby {
+  display: grid;
+  align-content: center;
+  gap: 24px 4vw;
+  max-width: 1080px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 24px;
   font-size: clamp(16px, 1.4vw, 28px);
+  text-align: center;
+}
+
+.lobby h1,
+.lobby p {
+  margin: 0;
+}
+
+.lobby-join,
+.lobby-party {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+}
+
+/* The start button must stay on the screen with the QR code and five players. */
+@media (min-width: 1000px) {
+  .lobby {
+    grid-template-columns: 1fr 1.15fr;
+    max-width: 1700px;
+  }
 }
 
 .lobby .players {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19em), 1fr));
+}
+
+.lobby .ship {
+  width: 4em;
+}
+
+.lobby .players strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lobby .players li {
+  padding-block: 0.3em;
+}
+
+.lobby .players .button {
+  flex: none;
+  padding-inline: 0.7em;
+}
+
+.map-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.map-choice legend {
+  margin: 0 auto 6px;
+}
+
+.map-choice label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  gap: 2px 12px;
+  padding: 12px 18px;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: var(--mist);
+  text-align: left;
+  cursor: pointer;
+}
+
+.map-choice label:has(:checked) {
+  border-color: var(--coral);
+}
+
+.map-choice label:has(:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.map-choice input {
+  width: 1.2em;
+  height: 1.2em;
+  accent-color: var(--coral);
+}
+
+.map-choice span {
+  grid-column: 2;
+  font-size: 0.85em;
 }
 
 .qr {
@@ -374,6 +499,34 @@
   width: 3.6em;
 }
 
-.table-results > .button {
-  justify-self: center;
+/* Four or five panels stay in one row, so the name gets a line of its own. */
+.table-results:has(article:nth-child(4)) {
+  max-width: none;
+  padding: 2vw;
+  font-size: clamp(14px, 1.05vw, 24px);
+
+  .results-players {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  }
+
+  .results h2 {
+    display: grid;
+    grid-template: 'ship total' 'name name' / 1fr auto;
+  }
+
+  .results-name {
+    grid-area: name;
+  }
+
+  .results-total {
+    grid-area: total;
+  }
+}
+
+.next-game {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: center;
+  gap: 24px;
 }

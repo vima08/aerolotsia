@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { GameResult } from '../engine/index.ts'
+import type { GameResult, MapId } from '../engine/index.ts'
 import type { Seats } from '../net/transport.ts'
 import { CompanyBadge } from './companies.tsx'
 import { findContract, pathName } from './labels.ts'
@@ -7,13 +7,14 @@ import { findContract, pathName } from './labels.ts'
 const signed = (points: number) => (points > 0 ? `+${points}` : String(points).replace('-', '−'))
 
 interface Props {
+  map: MapId
   result: GameResult
   seats: Seats
   /** The table shows painted airships, which phones do not download. */
   company?: (color: number) => ReactNode
 }
 
-export function Results({ result, seats, company = (color) => <CompanyBadge color={color} /> }: Props) {
+export function Results({ map, result, seats, company = (color) => <CompanyBadge color={color} /> }: Props) {
   const name = (id: string) => seats[id]?.name ?? 'Игрок'
   const winners = result.winners.map(name)
   return (
@@ -35,7 +36,7 @@ export function Results({ result, seats, company = (color) => <CompanyBadge colo
                 <dt>Самая большая сеть, островов: {player.networkSize}</dt>
                 <dd>{signed(player.networkBonus)}</dd>
                 {player.contracts.map(({ id, completion, points }) => {
-                  const contract = findContract(id)
+                  const contract = findContract(map, id)
                   return [
                     <dt key={id}>
                       {completion ? '✓' : '✗'} {contract ? pathName(contract) : id}

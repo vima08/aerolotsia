@@ -20,6 +20,7 @@ import type { Content, GameState, PlayerId, PrivateView, PublicView } from './ty
 export function publicView(content: Content, state: GameState): PublicView {
   const playerId = currentPlayerId(content, state)
   return {
+    map: state.map,
     phase: state.phase,
     round: state.round,
     rounds: content.balance.rounds,

@@ -1,4 +1,4 @@
-import { prototypeContent } from '../content/prototype.ts'
+import { MAPS } from '../content/maps.ts'
 import { cargoArt, contractArt } from '../shared/art.ts'
 import { CARDS } from '../shared/labels.ts'
 
@@ -13,7 +13,7 @@ export const cloudArt = Array.from({ length: CLOUDS }, (_, index) => art(`cloud-
 /** Loads everything while players are still sitting down, so that the first animation has its pictures. */
 export function preloadArt() {
   const files = [
-    ...prototypeContent.islands.map(({ id }) => islandArt(id)),
+    ...new Set(Object.values(MAPS).flatMap(({ islands }) => islands.map(({ id }) => islandArt(id)))),
     ...Array.from({ length: COMPANIES }, (_, color) => shipArt(color)),
     ...[...CARDS, 'back' as const].map(cargoArt),
     contractArt,

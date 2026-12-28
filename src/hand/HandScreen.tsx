@@ -1,11 +1,12 @@
 import { use, useEffect, useMemo } from 'react'
-import { prototypeBalance } from '../content/balance.ts'
+import { MAX_PLAYERS } from '../content/maps.ts'
 import { connecting } from '../net/index.ts'
 import { readPrivateSnapshot, readPublicView } from '../net/schema.ts'
 import { SCHEMA_VERSION, type Transport } from '../net/transport.ts'
 import { CompanyBadge } from '../shared/companies.tsx'
 import { Connecting } from '../shared/Connecting.tsx'
 import { useWatch } from '../shared/hooks.ts'
+import { plural } from '../shared/labels.ts'
 import { rememberRoom } from '../shared/lastRoom.ts'
 import { useWakeLock } from '../shared/useWakeLock.ts'
 import { HandGame } from './HandGame.tsx'
@@ -46,7 +47,7 @@ function HandRoom({ transport, code }: { transport: Transport; code: string }) {
     return <Connecting />
   }
   if (meta === null) return <CodeForm missing={code} />
-  if (meta.schemaVersion !== SCHEMA_VERSION) {
+  if (meta.schemaVersion > SCHEMA_VERSION) {
     return (
       <Notice title="Нужно обновить страницу">
         <p>На столе и на телефоне разные версии игры. Обновите страницу на обоих экранах.</p>
@@ -65,7 +66,7 @@ function HandRoom({ transport, code }: { transport: Transport; code: string }) {
     )
   }
 
-  const full = Object.keys(seats).length >= prototypeBalance.maxPlayers
+  const full = Object.keys(seats).length >= MAX_PLAYERS
   if (game && !own && (game.phase !== 'finished' || full)) {
     return <ReclaimSeat room={room} game={game} seats={seats} claim={claim} />
   }
@@ -73,7 +74,7 @@ function HandRoom({ transport, code }: { transport: Transport; code: string }) {
     if (full) {
       return (
         <Notice title="Мест нет">
-          <p>За столом уже {prototypeBalance.maxPlayers} игрока.</p>
+          <p>За столом уже {plural(MAX_PLAYERS, 'игрок', 'игрока', 'игроков')}.</p>
         </Notice>
       )
     }

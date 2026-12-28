@@ -2,6 +2,9 @@ export type CargoKind = 'cloth' | 'copper' | 'tea' | 'amber' | 'salt' | 'glass'
 export type Card = CargoKind | 'gas'
 export type Axis = 'EW' | 'NE-SW' | 'NS' | 'NW-SE'
 
+/** Which of the maps in `content/` is played. */
+export type MapId = 'small' | 'full'
+
 export type PlayerId = string
 export type IslandId = string
 export type RouteId = string
@@ -61,6 +64,7 @@ export interface Balance {
 
 /** Everything the rules need to know about a particular map. Data only. */
 export interface Content {
+  readonly id: MapId
   readonly islands: readonly Island[]
   readonly routes: readonly Route[]
   readonly contracts: readonly Contract[]
@@ -102,6 +106,7 @@ export interface TurnState {
 
 /** The complete state, secrets included. Plain JSON without `undefined`. */
 export interface GameState {
+  map: MapId
   rng: RngState
   phase: 'setup' | 'playing' | 'finished'
   playerOrder: PlayerId[]
@@ -222,6 +227,7 @@ export interface PublicPlayer {
 }
 
 export interface PublicView {
+  map: MapId
   phase: GameState['phase']
   round: number
   rounds: number

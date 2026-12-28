@@ -107,8 +107,8 @@ const contracts: Contract[] = [
   contract('kit', 'kotel', 9),
 ]
 
-/** A draft of the full map. The game does not use it yet. */
 export const fullContent: Content = {
+  id: 'full',
   islands,
   routes,
   contracts,

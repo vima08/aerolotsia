@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import { engine } from '../engine/testing/kit.ts'
 import type { Action } from '../engine/index.ts'
 import { readPrivateSnapshot, readPublicView, type PrivateSnapshot } from '../net/schema.ts'
 import { createBrowser } from '../net/testing/browser.ts'
@@ -18,7 +17,6 @@ async function openTable(browser = createBrowser(), session = 's1') {
     createDealer({
       room,
       session: as,
-      engine,
       newSeed: () => [1, 2, 3, 4],
       onChange: (next) => (snapshot = next),
       onError: (error) => errors.push(error),
@@ -88,7 +86,7 @@ async function startedTable() {
   const ann = await sitDown(table, 'ann', 0)
   const bob = await sitDown(table, 'bob', 1)
   await vi.waitFor(() => expect(Object.keys(table.table.seats)).toHaveLength(2))
-  await table.dealer.startGame()
+  await table.dealer.startGame('small')
   await vi.waitFor(() => expect([ann.rev, bob.rev]).toEqual([1, 1]))
   return { table, ann, bob }
 }
@@ -117,15 +115,29 @@ describe('starting a game', () => {
     const table = await openTable()
     await sitDown(table, 'ann')
     await vi.waitFor(() => expect(Object.keys(table.table.seats)).toHaveLength(1))
-    await table.dealer.startGame()
+    await table.dealer.startGame('small')
     expect(table.errors).toHaveLength(1)
     expect(table.table.game).toBeNull()
   })
 
   it('does not replace a running game', async () => {
     const { table } = await startedTable()
-    await table.dealer.startGame()
+    await table.dealer.startGame('small')
     expect(table.table.rev).toBe(1)
+  })
+
+  it('plays the full map with five players, and the small one never', async () => {
+    const table = await openTable()
+    const phones: Awaited<ReturnType<typeof sitDown>>[] = []
+    for (const [color, uid] of ['ann', 'bob', 'cid', 'dan', 'eve'].entries()) phones.push(await sitDown(table, uid, color))
+    await vi.waitFor(() => expect(Object.keys(table.table.seats)).toHaveLength(5))
+    await table.dealer.startGame('small')
+    expect(table.errors).toHaveLength(1)
+
+    await table.dealer.startGame('full')
+    expect(table.table.game).toMatchObject({ map: 'full', rounds: 9 })
+    await vi.waitFor(() => expect(phones.map(({ publicView }) => publicView?.map)).toEqual(Array(5).fill('full')))
+    expect(Object.keys(phones[4]?.snapshot().view.options.routes ?? {})).toHaveLength(35)
   })
 
   it('gives two players with the same company different ones', async () => {
@@ -244,7 +256,7 @@ describe('reloading and taking over', () => {
     await table.room.publish('s1', { secret: { rev: 5, json: '{"state":1}' }, private: {} })
     const dealer = table.deal()
     await dealer.settled()
-    await dealer.startGame()
+    await dealer.startGame('small')
     expect(table.errors).toHaveLength(1)
     expect((await table.room.readSecret())?.rev).toBe(5)
   })

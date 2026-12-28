@@ -1,4 +1,6 @@
-import type { GameEvent, PublicView } from '../engine/index.ts'
+import { useState } from 'react'
+import type { GameEvent, MapId, PublicView } from '../engine/index.ts'
+import { MAPS } from '../content/maps.ts'
 import type { Seats } from '../net/transport.ts'
 import { CargoCard } from '../shared/CargoCard.tsx'
 import { cardsText, plural } from '../shared/labels.ts'
@@ -6,6 +8,7 @@ import { Results } from '../shared/Results.tsx'
 import { WindAxis } from '../shared/WindAxis.tsx'
 import { Decks } from './Decks.tsx'
 import { GameMap } from './GameMap.tsx'
+import { MapChoice } from './MapChoice.tsx'
 import { Ship } from './Ship.tsx'
 import { useStage } from './useStage.ts'
 
@@ -18,15 +21,21 @@ interface PlayfieldProps {
   log: readonly string[]
 }
 
-export function TableGame({ onNewGame, ...props }: PlayfieldProps & { onNewGame: () => void }) {
+export function TableGame({ onNewGame, ...props }: PlayfieldProps & { onNewGame: (map: MapId) => void }) {
   const { game, seats } = props
+  const [chosen, setChosen] = useState<MapId | null>(null)
   if (game.result) {
+    const players = Object.keys(seats).length
+    const map = players > MAPS.small.balance.maxPlayers ? 'full' : (chosen ?? game.map)
     return (
       <main className="table-results">
-        <Results result={game.result} seats={seats} company={(color) => <Ship color={color} />} />
-        <button className="button" type="button" onClick={onNewGame}>
-          Новая партия
-        </button>
+        <Results map={game.map} result={game.result} seats={seats} company={(color) => <Ship color={color} />} />
+        <div className="next-game">
+          <MapChoice value={map} players={players} onChange={setChosen} />
+          <button className="button" type="button" onClick={() => onNewGame(map)}>
+            Новая партия
+          </button>
+        </div>
       </main>
     )
   }
@@ -40,7 +49,7 @@ function Playfield({ rev, game, events, seats, log }: PlayfieldProps) {
   return (
     <main className="table" ref={root}>
       <div className="table-map">
-        <GameMap routes={game.routes} seats={seats} />
+        <GameMap map={game.map} routes={game.routes} seats={seats} />
       </div>
 
       <section className="table-docks" aria-label="Рынок">

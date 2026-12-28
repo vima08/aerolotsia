@@ -1,18 +1,19 @@
 import { expect, it, vi } from 'vitest'
-import { engine } from '../engine/testing/kit.ts'
-import type { Action, Seed } from '../engine/index.ts'
+import type { Action, MapId, Seed } from '../engine/index.ts'
 import { chooseAction } from '../engine/testing/bot.ts'
 import { createRng, randomInt } from '../engine/rng.ts'
 import { readPrivateSnapshot, readPublicView } from '../net/schema.ts'
 import { createBrowser } from '../net/testing/browser.ts'
 import type { Versioned } from '../net/transport.ts'
 import { createDealer, type Dealer } from './dealer.ts'
+import { engines } from './engines.ts'
 
 const CODE = '123456'
 const SESSION = 's1'
 
 /** Bots play a whole game while the table and the phones keep reloading at random moments. */
-async function playWithReloads(seed: Seed, uids: string[]) {
+async function playWithReloads(seed: Seed, uids: string[], map: MapId) {
+  const engine = engines[map]
   const rng = createRng(seed)
   const chance = (percent: number) => randomInt(rng, 100) < percent
   const browser = createBrowser()
@@ -23,7 +24,6 @@ async function playWithReloads(seed: Seed, uids: string[]) {
     createDealer({
       room: transport.hostRoom(CODE),
       session: SESSION,
-      engine,
       newSeed: () => seed,
       onChange: () => undefined,
       onError: (error) => errors.push(error),
@@ -58,7 +58,7 @@ async function playWithReloads(seed: Seed, uids: string[]) {
     await new Promise((resolve) => setTimeout(resolve, 2))
   }
   await vi.waitFor(async () => {
-    await dealer.startGame()
+    await dealer.startGame(map)
     expect(phoneOf(uids[0] ?? '').seen.own).not.toBeNull()
   })
   errors.length = 0 // The first attempts may come before every seat is known.
@@ -113,9 +113,16 @@ async function playWithReloads(seed: Seed, uids: string[]) {
   return { moves: accepted.length, reloads }
 }
 
-it.each([1, 2, 3, 4, 5, 6])('no move is lost or repeated by reloads, game %i', { timeout: 30_000 }, async (game) => {
-  const uids = game % 2 ? ['ann', 'bob'] : ['ann', 'bob', 'cid']
-  const { moves, reloads } = await playWithReloads([game, 7, 7, 7], uids)
+it.each([
+  [1, 2, 'small'],
+  [2, 3, 'small'],
+  [3, 2, 'small'],
+  [4, 3, 'small'],
+  [5, 2, 'full'],
+  [6, 5, 'full'],
+] as const)('no move is lost or repeated by reloads, game %i: %i players, %s map', { timeout: 30_000 }, async (game, players, map) => {
+  const uids = ['ann', 'bob', 'cid', 'dan', 'eve'].slice(0, players)
+  const { moves, reloads } = await playWithReloads([game, 7, 7, 7], uids, map)
   expect(moves).toBeGreaterThan(30)
   expect(reloads).toBeGreaterThan(30)
 })

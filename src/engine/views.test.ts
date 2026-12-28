@@ -6,7 +6,7 @@ describe('public view', () => {
   it('shows exactly the agreed fields', () => {
     const view = engine.publicView(startedGame())
     expect(Object.keys(view).sort()).toEqual([
-      'contractDeckCount', 'deckCount', 'discard', 'docks', 'forecast', 'phase', 'players', 'result', 'round',
+      'contractDeckCount', 'deckCount', 'discard', 'docks', 'forecast', 'map', 'phase', 'players', 'result', 'round',
       'rounds', 'routes', 'season', 'turn', 'wind',
     ])
     expect(view.players).toEqual([

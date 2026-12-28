@@ -13,6 +13,8 @@ const cards = v.array(card)
 const ids = v.array(id)
 const phase = v.picklist(['setup', 'playing', 'finished'])
 const completion = v.nullable(v.picklist(['bonus', 'plain']))
+/** Games saved before there was a choice have no such field. */
+const map = v.optional(v.picklist(['small', 'full']), 'small')
 const owners = v.record(v.string(), ids)
 
 // Intents come from phones, so their size is limited too.
@@ -49,6 +51,7 @@ const result: Schema<GameResult> = v.object({
 })
 
 const gameState: Schema<GameState> = v.object({
+  map,
   rng: v.tuple([count, count, count, count]),
   phase,
   playerOrder: ids,
@@ -67,6 +70,7 @@ const gameState: Schema<GameState> = v.object({
 })
 
 const publicView: Schema<PublicView> = v.object({
+  map,
   phase,
   round: count,
   rounds: count,

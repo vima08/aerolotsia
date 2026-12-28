@@ -1,20 +1,20 @@
-import type { GameEvent } from '../engine/index.ts'
+import type { GameEvent, MapId } from '../engine/index.ts'
 import { AXIS_NAMES, CARGO, cardsText, findRoute, pathName, plural } from '../shared/labels.ts'
 
-function routeName(id: string): string {
-  const route = findRoute(id)
+function routeName(map: MapId, id: string): string {
+  const route = findRoute(map, id)
   return route ? pathName(route) : id
 }
 
 /** A line for the table log. Events that are clear from the screen itself give `null`. */
-export function describeEvent(event: GameEvent, name: (playerId: string) => string): string | null {
+export function describeEvent(map: MapId, event: GameEvent, name: (playerId: string) => string): string | null {
   switch (event.type) {
     case 'dockLoaded':
       return `${name(event.playerId)}: док ${event.dock + 1}, ${cardsText(event.cards.length)}`
     case 'blindLoaded':
       return `${name(event.playerId)}: ${cardsText(event.count)} вслепую`
     case 'routeClaimed':
-      return `${name(event.playerId)}: ${event.secondBoard ? 'второй борт' : 'маршрут'} ${routeName(event.routeId)}`
+      return `${name(event.playerId)}: ${event.secondBoard ? 'второй борт' : 'маршрут'} ${routeName(map, event.routeId)}`
     case 'ownerCompensated':
       return `${name(event.playerId)}: ${cardsText(event.count)} за второй борт соседа`
     case 'contractsChosen':

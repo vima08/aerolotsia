@@ -31,6 +31,7 @@ export function createGame(content: Content, playerIds: readonly PlayerId[], see
   const startIndex = randomInt(rng, playerIds.length)
 
   return {
+    map: content.id,
     rng,
     phase: 'setup',
     playerOrder: [...playerIds],

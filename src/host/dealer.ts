@@ -1,6 +1,7 @@
-import type { Engine, GameEvent, PublicView, Seed } from '../engine/index.ts'
+import type { GameEvent, MapId, PublicView, Seed } from '../engine/index.ts'
 import { readIntent, readSecretRecord, type PrivateSnapshot, type Refusal, type Reply, type SecretRecord } from '../net/schema.ts'
 import { COMPANY_COUNT, type Claims, type HostRoom, type PendingIntent, type Publication, type Seats, type Unsubscribe, type Versioned } from '../net/transport.ts'
+import { engines } from './engines.ts'
 
 /** What the table screen gets. Secrets never leave the dealer. */
 export interface TableSnapshot {
@@ -16,7 +17,6 @@ export interface TableSnapshot {
 export interface DealerOptions {
   room: HostRoom
   session: string
-  engine: Engine
   newSeed: () => Seed
   onChange: (snapshot: TableSnapshot) => void
   onError: (error: unknown) => void
@@ -24,7 +24,7 @@ export interface DealerOptions {
 
 export interface Dealer {
   /** Deals a new game to everyone seated. Does nothing while a game is running. */
-  startGame(): Promise<void>
+  startGame(map: MapId): Promise<void>
   /** Gives the player and their hand to the device that has claimed the seat. */
   returnSeat(claimant: string): Promise<void>
   /** Resolves when every step known by now has been published. */
@@ -39,7 +39,7 @@ export function seatOrder(seats: Seats): string[] {
 }
 
 /** The only place that changes the game. Steps run strictly one after another. */
-export function createDealer({ room, session, engine, newSeed, onChange, onError }: DealerOptions): Dealer {
+export function createDealer({ room, session, newSeed, onChange, onError }: DealerOptions): Dealer {
   let rev = 0
   let record: SecretRecord | null = null
   let seats: Seats = {}
@@ -50,7 +50,7 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
   const queued = new Set<string>()
 
   const emit = () => {
-    if (!closed) onChange({ rev, seats, game: record && engine.publicView(record.state), events, claims })
+    if (!closed) onChange({ rev, seats, game: record && engines[record.state.map].publicView(record.state), events, claims })
   }
 
   let queue = Promise.resolve()
@@ -63,7 +63,7 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
 
   const privateNode = (from: SecretRecord, uid: string, at: number): Versioned => {
     const snapshot: PrivateSnapshot = {
-      view: engine.privateView(from.state, uid),
+      view: engines[from.state.map].privateView(from.state, uid),
       reply: from.replies[uid] ?? null,
     }
     return pack(snapshot, at)
@@ -75,7 +75,7 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
     const leaving = Object.keys(record?.state.players ?? {}).filter((uid) => !(uid in next.state.players))
     const published = await room.publish(session, {
       secret: pack(next, nextRev),
-      public: pack(engine.publicView(next.state), nextRev),
+      public: pack(engines[next.state.map].publicView(next.state), nextRev),
       private: Object.fromEntries([
         ...leaving.map((uid) => [uid, null] as const),
         ...next.state.playerOrder.map((uid) => [uid, privateNode(next, uid, nextRev)] as const),
@@ -117,7 +117,7 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
     const oldest = record.state.phase === 'setup' ? record.startRev : rev
     if (intent.expectedRev < oldest || intent.expectedRev > rev) return refuse(pending, 'stale')
 
-    const result = engine.applyAction(record.state, pending.uid, intent.action)
+    const result = engines[record.state.map].applyAction(record.state, pending.uid, intent.action)
     if (!result.ok) return refuse(pending, result.reason)
     const reply: Reply = { intentId: pending.intentId, refusal: null }
     const next = { ...record, state: result.state, replies: { ...record.replies, [pending.uid]: reply } }
@@ -193,10 +193,10 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
   }
 
   return {
-    startGame: () =>
+    startGame: (map) =>
       enqueue(async () => {
         if (record && record.state.phase !== 'finished') return
-        const state = engine.createGame({ playerIds: seatOrder(seats), seed: newSeed() })
+        const state = engines[map].createGame({ playerIds: seatOrder(seats), seed: newSeed() })
         await commit({ startRev: rev + 1, state, replies: {} }, [])
       }),
     returnSeat: (claimant) =>
@@ -207,7 +207,7 @@ export function createDealer({ room, session, engine, newSeed, onChange, onError
         const { [playerId]: lastReply, ...replies } = record.replies
         const next: SecretRecord = {
           ...record,
-          state: engine.renamePlayer(record.state, playerId, claimant),
+          state: engines[record.state.map].renamePlayer(record.state, playerId, claimant),
           replies: lastReply ? { ...replies, [claimant]: lastReply } : replies,
         }
         await commit(next, [], {

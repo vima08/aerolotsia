@@ -35,7 +35,7 @@ export const prototypeBalance: Balance = {
   networkBonus: 5,
 }
 
-/** A draft for the full map: more players and three seasons, everything else as in the prototype. */
+/** The full map: more players and three seasons, everything else as on the small one. */
 export const fullBalance: Balance = {
   ...prototypeBalance,
   maxPlayers: 5,

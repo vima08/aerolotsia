@@ -21,6 +21,14 @@ describe('stored documents', () => {
     }
   })
 
+  it('without a map come from the time when there was only the small one', () => {
+    const { map, ...state } = states.playing
+    expect(map).toBe('small')
+    expect(readSecretRecord(JSON.stringify({ startRev: 1, state, replies: {} }))?.state).toEqual(states.playing)
+    const view = { ...engine.publicView(states.playing), map: undefined }
+    expect(readPublicView(JSON.stringify(view))?.map).toBe('small')
+  })
+
   it('read as null when damaged', () => {
     expect(readSecretRecord(null)).toBeNull()
     expect(readSecretRecord('not json')).toBeNull()

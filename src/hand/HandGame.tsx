@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { prototypeContent } from '../content/prototype.ts'
-import type { Action, PublicView, Reason, RouteOption } from '../engine/index.ts'
+import { MAPS } from '../content/maps.ts'
+import type { Action, Island, PublicView, Reason, RouteOption } from '../engine/index.ts'
 import type { PrivateSnapshot } from '../net/schema.ts'
 import type { PlayerRoom, Seats } from '../net/transport.ts'
 import { CargoCard } from '../shared/CargoCard.tsx'
@@ -33,6 +33,21 @@ function ActionButton({ blocked, onClick, children }: { blocked: Reason | null; 
   )
 }
 
+/** The phone has no map, and the list is long: helps to find a route seen on the table. */
+function IslandFilter({ islands, value, onChange }: { islands: readonly Island[]; value: string; onChange: (id: string) => void }) {
+  const sorted = islands.toSorted((a, b) => a.name.localeCompare(b.name, 'ru'))
+  return (
+    <select className="island-filter" aria-label="Остров" value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">Все острова</option>
+      {sorted.map(({ id, name }) => (
+        <option key={id} value={id}>
+          {name}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 /** Already shown in the status line, no need to repeat them for every route. */
 const TURN_REASONS: ReadonlySet<Reason> = new Set(['not-your-turn', 'setup-not-finished', 'contract-choice-pending', 'no-actions-left'])
 
@@ -46,6 +61,7 @@ export function HandGame({ room, seats, game, rev, own, link }: Props) {
   const { hand, contracts, offer, options } = view
   const controls = useArrivals(view)
   const [panel, setPanel] = useState<Panel | null>(null)
+  const [island, setIsland] = useState('')
   const [sent, setSent] = useState<SentIntent | null>(null)
   const [undelivered, setUndelivered] = useState(false)
 
@@ -64,7 +80,7 @@ export function HandGame({ room, seats, game, rev, own, link }: Props) {
     })
   }
 
-  if (game.result) return <Results result={game.result} seats={seats} />
+  if (game.result) return <Results map={game.map} result={game.result} seats={seats} />
 
   const statusText = () => {
     if (link === 'offline') return 'Нет связи'
@@ -77,9 +93,10 @@ export function HandGame({ room, seats, game, rev, own, link }: Props) {
 
   const myTurn = game.turn?.playerId === view.playerId
   const mover = game.turn && (seats[game.turn.playerId]?.name ?? 'Игрок')
-  const route = panel?.type === 'route' ? findRoute(panel.id) : undefined
+  const route = panel?.type === 'route' ? findRoute(game.map, panel.id) : undefined
   const routeOption = route && options.routes[route.id]
-  const routes = prototypeContent.routes
+  const routes = MAPS[game.map].routes
+    .filter(({ a, b }) => island === '' || a === island || b === island)
     .flatMap((item) => {
       const option = options.routes[item.id]
       return option ? [{ route: item, option }] : []
@@ -116,7 +133,7 @@ export function HandGame({ room, seats, game, rev, own, link }: Props) {
 
       {/* The keys drop a half-made choice whenever the table changes. */}
       <fieldset ref={controls} className="hand-controls" disabled={busy || link !== 'ready'}>
-        {offer && <ContractChoice key={offer.contracts.join()} offer={offer} onSend={send} />}
+        {offer && <ContractChoice key={offer.contracts.join()} map={game.map} offer={offer} onSend={send} />}
         {route && routeOption && (
           <RoutePanel key={`${route.id}-${rev}`} route={route} option={routeOption} hand={hand} onSend={send} onClose={() => setPanel(null)} />
         )}
@@ -140,7 +157,7 @@ export function HandGame({ room, seats, game, rev, own, link }: Props) {
           <h2>Контракты</h2>
           <ul className="contracts">
             {contracts.map(({ id, completion }) => {
-              const contract = findContract(id)
+              const contract = findContract(game.map, id)
               return (
                 <li key={id} data-contract={id} data-completed={completion !== null}>
                   <span>{contract ? pathName(contract) : id}</span>
@@ -186,6 +203,7 @@ export function HandGame({ room, seats, game, rev, own, link }: Props) {
 
         <section aria-label="Маршруты">
           <h2>Маршруты</h2>
+          <IslandFilter islands={MAPS[game.map].islands} value={island} onChange={setIsland} />
           <ul className="routes">
             {routes.map(({ route: item, option }) => (
               <li key={item.id}>

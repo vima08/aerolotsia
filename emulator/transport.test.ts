@@ -2,7 +2,6 @@ import { get, goOffline, goOnline, ref, set } from 'firebase/database'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createRng } from '../src/engine/rng.ts'
 import { chooseAction } from '../src/engine/testing/bot.ts'
-import { engine } from '../src/engine/testing/kit.ts'
 import { createDealer, type TableSnapshot } from '../src/host/dealer.ts'
 import { createFirebaseTransport } from '../src/net/firebaseTransport.ts'
 import { readPrivateSnapshot, readPublicView } from '../src/net/schema.ts'
@@ -18,7 +17,6 @@ function openTable(session = 's1') {
   const dealer = createDealer({
     room,
     session,
-    engine,
     newSeed: () => [1, 2, 3, 4],
     onChange: (table) => (seen.table = table),
     onError: (error) => errors.push(error),
@@ -53,7 +51,7 @@ async function startGame() {
   const table = openTable()
   const phones = [await sitDown('ann', 0), await sitDown('bob', 1)]
   await vi.waitFor(() => expect(Object.keys(table.seen.table?.seats ?? {})).toHaveLength(2))
-  await table.dealer.startGame()
+  await table.dealer.startGame('small')
   await vi.waitFor(() => expect(phones.every((phone) => phone.view().own)).toBe(true))
   return { table, phones }
 }

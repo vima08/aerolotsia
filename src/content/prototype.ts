@@ -57,6 +57,7 @@ const contracts: Contract[] = [
 ]
 
 export const prototypeContent: Content = {
+  id: 'small',
   islands,
   routes,
   contracts,

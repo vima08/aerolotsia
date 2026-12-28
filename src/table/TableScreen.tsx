@@ -1,9 +1,8 @@
 import { use, useEffect, useMemo, useRef, useState } from 'react'
-import { prototypeContent } from '../content/prototype.ts'
-import { createEngine, type Seed } from '../engine/index.ts'
+import type { MapId, Seed } from '../engine/index.ts'
 import { createDealer, type Dealer, type TableSnapshot } from '../host/dealer.ts'
 import { connecting } from '../net/index.ts'
-import type { HostRoom, Transport } from '../net/transport.ts'
+import { SCHEMA_VERSION, type HostRoom, type Transport } from '../net/transport.ts'
 import { useWatch } from '../shared/hooks.ts'
 import { Connecting } from '../shared/Connecting.tsx'
 import { exclusiveTabId, randomRoomCode } from '../shared/ids.ts'
@@ -19,7 +18,6 @@ import './table.css'
 
 const LOG_LINES = 5
 
-const engine = createEngine(prototypeContent)
 const claimingSession = exclusiveTabId('session')
 
 function newSeed(): Seed {
@@ -74,7 +72,7 @@ interface TableProps {
   session: string
 }
 
-function ActiveTable({ transport, session, room }: TableProps & { room: HostRoom }) {
+function ActiveTable({ transport, session, room, version }: TableProps & { room: HostRoom; version: number }) {
   useWakeLock(true)
   const connected = useWatch(transport.watchConnected)
   const [snapshot, setSnapshot] = useState<TableSnapshot>()
@@ -90,13 +88,12 @@ function ActiveTable({ transport, session, room }: TableProps & { room: HostRoom
     const opened = createDealer({
       room,
       session,
-      engine,
       newSeed,
       onChange: (next) => {
         setSnapshot(next)
         if (next.rev === loggedRev) return
         loggedRev = next.rev
-        const lines = next.events.flatMap((event) => describeEvent(event, (id) => next.seats[id]?.name ?? 'Игрок') ?? [])
+        const lines = next.events.flatMap((event) => describeEvent(next.game?.map ?? 'small', event, (id) => next.seats[id]?.name ?? 'Игрок') ?? [])
         setLog((previous) => [...previous, ...lines].slice(-LOG_LINES))
       },
       onError: (error) => {
@@ -125,9 +122,11 @@ function ActiveTable({ transport, session, room }: TableProps & { room: HostRoom
   }
   if (!snapshot) return <Connecting />
 
-  const start = () => {
+  const start = async (map: MapId) => {
     setLog([])
-    void dealer.current?.startGame()
+    // A room opened by the previous version: phones that do not know the new maps must reload first.
+    if (version < SCHEMA_VERSION) await room.claim(session)
+    await dealer.current?.startGame(map)
   }
   return (
     <>
@@ -150,13 +149,13 @@ function ActiveTable({ transport, session, room }: TableProps & { room: HostRoom
         </div>
       ))}
       {snapshot.game ? (
-        <TableGame rev={snapshot.rev} game={snapshot.game} events={snapshot.events} seats={snapshot.seats} log={log} onNewGame={start} />
+        <TableGame rev={snapshot.rev} game={snapshot.game} events={snapshot.events} seats={snapshot.seats} log={log} onNewGame={(map) => void start(map)} />
       ) : (
         <Lobby
           code={room.code}
           kind={transport.kind}
           seats={snapshot.seats}
-          onStart={start}
+          onStart={(map) => void start(map)}
           onRemove={(uid) => void room.removeSeat(uid)}
         />
       )}
@@ -201,7 +200,7 @@ function TableRoom({ transport, session, code }: TableProps & { code: string }) 
       </main>
     )
   }
-  return <ActiveTable transport={transport} session={session} room={room} />
+  return <ActiveTable transport={transport} session={session} room={room} version={meta.schemaVersion} />
 }
 
 export default function TableScreen({ room }: { room: string | null }) {
