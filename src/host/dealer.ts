@@ -1,7 +1,7 @@
 import { chooseBotAction, simplestAction } from '../bots/bot.ts'
 import { botLevel, isBot } from '../bots/seats.ts'
 import { MAPS } from '../content/maps.ts'
-import type { GameEvent, MapId, PublicView, Seed } from '../engine/index.ts'
+import type { Action, GameEvent, MapId, PublicView, Seed } from '../engine/index.ts'
 import { createRng } from '../engine/rng.ts'
 import { readIntent, readSecretRecord, type PrivateSnapshot, type Refusal, type Reply, type SecretRecord } from '../net/schema.ts'
 import { COMPANY_COUNT, type Claims, type HostRoom, type PendingIntent, type Publication, type Seats, type Unsubscribe, type Versioned } from '../net/transport.ts'
@@ -17,6 +17,11 @@ export interface TableSnapshot {
   /** Devices asking for the seat of a player who has lost their sign-in. */
   claims: Claims
 }
+
+/** A bot thinks in short slices, so that the table keeps drawing and answering. */
+const THINKING_SLICE = 12
+/** On a slow TV the strong bot decides by what it has worked out in this time. */
+const THINKING_LIMIT = 2000
 
 export interface DealerOptions {
   room: HostRoom
@@ -108,27 +113,41 @@ export function createDealer({ room, session, newSeed, onChange, onError, botPau
     const bot = players.find(({ id, choosingContracts }) => choosingContracts && isBot(id))?.id ?? turn?.playerId
     if (bot === undefined || !isBot(bot)) return
     const at = rev
-    botTimer = setTimeout(() => void enqueue(() => moveBot(bot, at)), botPause)
+    const { state } = record
+    const act = (action: Action | null) => void enqueue(() => moveBot(bot, at, action))
+    const think = () => {
+      const engine = engines[state.map]
+      const thought = chooseBotAction(MAPS[state.map], botLevel(bot) ?? 'medium', engine.publicView(state), engine.privateView(state, bot), whims)
+      const deadline = performance.now() + THINKING_LIMIT
+      const goOn = () => {
+        const pause = performance.now() + THINKING_SLICE
+        for (let now = 0; now < pause; now = performance.now()) {
+          const step = thought.next(now > deadline)
+          if (step.done) return act(step.value)
+        }
+        botTimer = setTimeout(guard(goOn), 0)
+      }
+      goOn()
+    }
+    // A mistake in a bot must not stop the party: it plays something simple instead.
+    const guard = (job: () => void) => () => {
+      try {
+        job()
+      } catch (error) {
+        console.error(error)
+        act(null)
+      }
+    }
+    botTimer = setTimeout(guard(think), botPause)
   }
 
-  async function moveBot(bot: string, at: number) {
+  async function moveBot(bot: string, at: number, action: Action | null) {
     // The game has moved on while this was waiting in the queue, and the bot has been woken again.
     if (!record || rev !== at) return
     const { state } = record
     const engine = engines[state.map]
-    const own = engine.privateView(state, bot)
-    const think = () => {
-      try {
-        const action = chooseBotAction(MAPS[state.map], botLevel(bot) ?? 'medium', engine.publicView(state), own, whims)
-        return engine.applyAction(state, bot, action)
-      } catch (error) {
-        console.error(error)
-        return null
-      }
-    }
-    // A mistake in a bot must not stop the party: it plays something simple instead.
-    let result = think()
-    if (!result?.ok) result = engine.applyAction(state, bot, simplestAction(own))
+    const thought = action && engine.applyAction(state, bot, action)
+    const result = thought?.ok ? thought : engine.applyAction(state, bot, simplestAction(engine.privateView(state, bot)))
     if (!result.ok) throw new Error(`The bot has no move: ${result.reason}`)
     await commit({ ...record, state: result.state }, result.events)
   }

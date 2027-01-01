@@ -10,9 +10,9 @@ test('one player finishes a game against two bots in the browser of a TV', async
   const failures = [table, phone].map(trackFailures)
   const bots = table.getByRole('group', { name: 'Добавить бота' })
   await bots.getByRole('button', { name: 'Лёгкий' }).click()
-  await bots.getByRole('button', { name: 'Средний' }).click()
+  await bots.getByRole('button', { name: 'Сильный' }).click()
   const players = table.getByRole('list', { name: 'Игроки' }).getByRole('listitem')
-  await expect(players).toHaveText([/Аня/, /Бот Штурман лёгкий/, /Бот Боцман средний/])
+  await expect(players).toHaveText([/Аня/, /Бот Штурман лёгкий/, /Бот Боцман сильный/])
   await table.getByRole('button', { name: 'Начать партию' }).click()
   await chooseContracts([phone])
 

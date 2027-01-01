@@ -301,6 +301,25 @@ describe('bots', () => {
     expect(table.table.claims).toEqual({})
   })
 
+  it('are hurried after a while, and the table answers people in the meantime', async () => {
+    let hurried = false
+    vi.mocked(chooseBotAction).mockImplementation(function* (_content, _level, _table, { offer }) {
+      while (!hurried) hurried = (yield) ?? false
+      return { type: 'chooseContracts', keep: offer?.contracts ?? [] }
+    })
+    onTestFinished(() => void vi.mocked(chooseBotAction).mockReset())
+    const { table, ann } = await startWithBots()
+    await vi.waitFor(() => expect(chooseBotAction).toHaveBeenCalled())
+    await vi.waitFor(() => expect(ann.node).not.toBeNull())
+    // The bot is still thinking. Its thought is dropped with the old revision, and it starts again.
+    expect(await ann.send({ type: 'chooseContracts', keep: ann.snapshot().view.offer?.contracts ?? [] })).toBeNull()
+    expect(hurried).toBe(false)
+    await vi.waitFor(() => expect(table.table.game?.phase).toBe('playing'), { timeout: 4000 })
+    expect(hurried).toBe(true)
+    expect(table.errors).toEqual([])
+    table.dealer.close()
+  })
+
   it('play something simple when they fail to think', async () => {
     const complain = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     vi.mocked(chooseBotAction).mockImplementation(() => {

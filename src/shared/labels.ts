@@ -30,7 +30,7 @@ export const AXIS_ANGLES: Readonly<Record<Axis, number>> = { EW: 0, 'NE-SW': -45
 
 export const MAP_NAMES: Readonly<Record<MapId, string>> = { small: 'Малая', full: 'Полная' }
 
-export const BOT_LEVEL_NAMES: Readonly<Record<BotLevel, string>> = { easy: 'Лёгкий', medium: 'Средний' }
+export const BOT_LEVEL_NAMES: Readonly<Record<BotLevel, string>> = { easy: 'Лёгкий', medium: 'Средний', strong: 'Сильный' }
 
 /** An island has the same name on every map. */
 const islandNames = new Map(MAP_IDS.flatMap((map) => MAPS[map].islands.map(({ id, name }) => [id, name])))

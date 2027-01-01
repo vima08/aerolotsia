@@ -1,6 +1,6 @@
 import { COMPANY_COUNT, type Seats } from '../net/transport.ts'
 
-export const BOT_LEVELS = ['easy', 'medium'] as const
+export const BOT_LEVELS = ['easy', 'medium', 'strong'] as const
 export type BotLevel = (typeof BOT_LEVELS)[number]
 
 /** One for every company, so the names never run out. The name alone tells everyone who is a bot. */

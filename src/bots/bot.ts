@@ -1,6 +1,7 @@
 import type { Action, Content, PrivateView, PublicView, RngState } from '../engine/index.ts'
 import { randomInt, shuffle } from '../engine/rng.ts'
 import { planAction } from './planner.ts'
+import { searchAction, type Thought } from './search.ts'
 import type { BotLevel } from './seats.ts'
 
 /** How many of its decisions in a hundred the easy bot makes without thinking. */
@@ -18,8 +19,12 @@ function carelessAction(table: PublicView, { options, offer }: PrivateView, rng:
   return moves[randomInt(rng, Math.max(1, moves.length))] ?? null
 }
 
-/** The next move of a bot. It gets the two views of its player and nothing else, so it cannot peek. */
-export function chooseBotAction(content: Content, level: BotLevel, table: PublicView, own: PrivateView, rng: RngState): Action {
+/**
+ * The next move of a bot. It gets the two views of its player and nothing else, so it cannot peek.
+ * The strong bot thinks for a while and lets the caller do other things in between.
+ */
+export function* chooseBotAction(content: Content, level: BotLevel, table: PublicView, own: PrivateView, rng: RngState): Thought {
+  if (level === 'strong') return yield* searchAction(content, table, own, rng)
   if (level === 'medium') return planAction(content, table, own)
   const careless = randomInt(rng, 100) < CARELESS ? carelessAction(table, own, rng) : null
   // The easy bot never thinks of the vane and is content with its starting contracts.
