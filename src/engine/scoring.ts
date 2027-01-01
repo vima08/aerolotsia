@@ -42,7 +42,7 @@ export function scoreGame(content: Content, state: GameState): GameResult {
     }
   })
 
-  const [best] = players.toSorted(rank)
+  const [best] = [...players].sort(rank)
   const winners = players.filter((player) => best && rank(player, best) === 0).map(({ playerId }) => playerId)
   return { players, winners }
 }

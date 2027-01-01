@@ -77,7 +77,7 @@ function ActiveTable({ transport, session, room, version }: TableProps & { room:
   const connected = useWatch(transport.watchConnected)
   const [snapshot, setSnapshot] = useState<TableSnapshot>()
   const [log, setLog] = useState<string[]>([])
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
   const dealer = useRef<Dealer>(null)
 
   useEffect(() => rememberRoom('table', room.code), [room])
@@ -98,7 +98,7 @@ function ActiveTable({ transport, session, room, version }: TableProps & { room:
       },
       onError: (error) => {
         console.error(error)
-        setFailed(true)
+        setFailure(String(error))
       },
     })
     dealer.current = opened
@@ -109,11 +109,15 @@ function ActiveTable({ transport, session, room, version }: TableProps & { room:
     }
   }, [room, session])
 
-  if (failed) {
+  if (failure !== null) {
     return (
       <main className="screen">
         <h1>Стол остановился</h1>
         <p>Партия сохранена. Обновите страницу, чтобы продолжить.</p>
+        {/* A TV has no console, so a photo of this line is the only way to learn what happened. */}
+        <p>
+          <small>Если не поможет, сфотографируйте: {failure}</small>
+        </p>
         <button className="button" type="button" onClick={() => window.location.reload()}>
           Обновить
         </button>

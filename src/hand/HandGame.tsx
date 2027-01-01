@@ -35,7 +35,7 @@ function ActionButton({ blocked, onClick, children }: { blocked: Reason | null; 
 
 /** The phone has no map, and the list is long: helps to find a route seen on the table. */
 function IslandFilter({ islands, value, onChange }: { islands: readonly Island[]; value: string; onChange: (id: string) => void }) {
-  const sorted = islands.toSorted((a, b) => a.name.localeCompare(b.name, 'ru'))
+  const sorted = [...islands].sort((a, b) => a.name.localeCompare(b.name, 'ru'))
   return (
     <select className="island-filter" aria-label="Остров" value={value} onChange={(event) => onChange(event.target.value)}>
       <option value="">Все острова</option>

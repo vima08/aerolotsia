@@ -119,6 +119,18 @@ describe('Firebase transport under the real rules', () => {
     expect([...table.errors, ...second.errors]).toEqual([])
   })
 
+  it('does not report an intent that is already waiting for the table as lost', async () => {
+    const { table, phones } = await startGame()
+    const [ann] = phones
+    if (!ann) throw new Error('No player')
+    table.dealer.close()
+    const intent = { intentId: 'x', expectedRev: 1, action: { type: 'chooseContracts' as const, keep: ann.view().own?.view.offer?.contracts ?? [] } }
+    await ann.room.sendIntent(intent)
+    // The same write again, as Firebase does when the connection drops before the confirmation.
+    await ann.room.sendIntent(intent)
+    await expect(ann.room.sendIntent({ ...intent, expectedRev: 2 })).rejects.toThrow(/permission.denied/i)
+  })
+
   it('tells a displaced table that it no longer deals', async () => {
     const { table } = await startGame()
     await table.room.claim('s2')

@@ -66,7 +66,7 @@ describe('an exhausted deck', () => {
     expect(next.deck).toHaveLength(state.discard.length - 2)
     const reshuffled = [...playerOf(next, 'ann').hand.slice(5), ...next.deck]
     expect(reshuffled).not.toEqual(state.discard)
-    expect(reshuffled.toSorted()).toEqual(state.discard.toSorted())
+    expect([...reshuffled].sort()).toEqual([...state.discard].sort())
     expect(allCards(next)).toHaveLength(82)
     expect(eventTypes(events)).toContain('deckReshuffled')
   })

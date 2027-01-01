@@ -10,6 +10,26 @@ export function trackFailures(page: Page) {
   return failures
 }
 
+/**
+ * Makes the browser as old as the one in a TV, which stays at the version it was sold with.
+ * Chromium 108 knows none of these. Call it before opening pages.
+ */
+export async function useTvBrowser(context: BrowserContext) {
+  await context.addInitScript(() => {
+    const newer: [object, string[]][] = [
+      [Array.prototype, ['toSorted', 'toSpliced', 'toReversed', 'with']],
+      [Array, ['fromAsync']],
+      [Object, ['groupBy']],
+      [Map, ['groupBy']],
+      [Promise, ['withResolvers', 'try']],
+      [Set.prototype, ['union', 'intersection', 'difference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom', 'symmetricDifference']],
+      [URL, ['canParse', 'parse']],
+      [AbortSignal, ['any']],
+    ]
+    for (const [owner, names] of newer) for (const name of names) Reflect.deleteProperty(owner, name)
+  })
+}
+
 /** `?local` keeps the game inside one browser; an empty query uses the network. */
 export const LOCAL = '?local'
 export const NETWORK = ''

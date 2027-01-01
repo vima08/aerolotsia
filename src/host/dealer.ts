@@ -111,6 +111,12 @@ export function createDealer({ room, session, newSeed, onChange, onError }: Deal
     const intent = readIntent(pending.json)
     if (!intent || intent.intentId !== pending.intentId) return refuse(pending, 'bad-intent')
     if (!record) return refuse(pending, 'no-game')
+    if (record.replies[pending.uid]?.intentId === pending.intentId) {
+      // Firebase sends a write again when the connection drops before the confirmation.
+      // The player already has the answer, and "stale" would hide that the move was made.
+      await room.publish(session, { private: {}, handled: { uid: pending.uid, intentId: pending.intentId } })
+      return
+    }
 
     // Starting contracts are chosen at the same time and do not affect each other,
     // so another player's choice does not make this one stale.

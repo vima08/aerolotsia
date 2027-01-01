@@ -30,7 +30,7 @@ export function CardPicker({ hand, picked, target, limit = () => Infinity, onCha
               type="button"
               aria-label={`Убрать: ${name}`}
               disabled={chosen === 0}
-              onClick={() => onChange(picked.toSpliced(picked.indexOf(kind), 1))}
+              onClick={() => onChange(picked.filter((_, index) => index !== picked.indexOf(kind)))}
             >
               −
             </button>

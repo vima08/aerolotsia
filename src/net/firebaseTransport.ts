@@ -147,7 +147,17 @@ export function createFirebaseTransport(db: Database, uid: string): Transport {
           stopSeat()
         }
       },
-      sendIntent: (intent) => set(at(code, `intents/${uid}/${intent.intentId}`), JSON.stringify(intent)),
+      sendIntent: async (intent) => {
+        const node = at(code, `intents/${uid}/${intent.intentId}`)
+        const json = JSON.stringify(intent)
+        try {
+          await set(node, json)
+        } catch (error) {
+          // After a lost connection Firebase sends the write again, and the rules refuse to replace
+          // an intent. If it is there, it has been delivered.
+          if (!isDenied(error) || (await get(node)).val() !== json) throw error
+        }
+      },
     }
   }
 

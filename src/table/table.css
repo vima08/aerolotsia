@@ -142,6 +142,8 @@
 }
 
 .table .panel {
+  /* For browsers without `color-mix`. */
+  background: var(--mist);
   background: color-mix(in srgb, var(--mist) 82%, transparent);
 }
 

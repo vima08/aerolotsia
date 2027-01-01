@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chooseContracts, expectSameResults, findMover, openTable, playTurn, playWithReloads, sitDown, startParty, trackFailures } from './party.ts'
+import { chooseContracts, expectSameResults, findMover, openTable, playTurn, playWithReloads, sitDown, startParty, trackFailures, useTvBrowser } from './party.ts'
 
 /** The final scores stay inside their panels on any screen. */
 async function expectNothingSpills(table: Page) {
@@ -15,8 +15,9 @@ async function expectNothingSpills(table: Page) {
   }
 }
 
-test('two players finish a game, with reloads on the way', async ({ context }) => {
+test('two players finish a game, with reloads on the way, in the browser of a TV', async ({ context }) => {
   test.setTimeout(90_000)
+  await useTvBrowser(context)
   const { table, phones } = await startParty(context, ['Аня', 'Боря'])
   const failures = [table, ...phones].map(trackFailures)
   await chooseContracts(phones)

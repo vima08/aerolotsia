@@ -80,7 +80,7 @@ describe('claiming a route', () => {
   it('suggests a payment that saves gas', () => {
     const { routes } = engine.privateView(calm(['gas', 'tea', 'gas', 'tea', 'tea', 'salt']), 'ann').options
     expect(routes['kromka-fonar']).toEqual({ cost: 3, secondBoard: false, payment: tea(3), blocked: null })
-    expect(routes['fonar-rog']?.payment?.toSorted()).toEqual(['gas', 'salt', 'tea'])
+    expect([...(routes['fonar-rog']?.payment ?? [])].sort()).toEqual(['gas', 'salt', 'tea'])
     expect(routes['rog-chaika']).toMatchObject({ payment: null, blocked: 'not-enough-cargo' })
   })
 })

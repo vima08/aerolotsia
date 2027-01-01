@@ -26,6 +26,6 @@ describe('random generator', () => {
     const items = Array.from({ length: 82 }, (_, i) => i)
     const shuffled = shuffle(createRng([1, 2, 3, 4]), [...items])
     expect(shuffled).not.toEqual(items)
-    expect(shuffled.toSorted((a, b) => a - b)).toEqual(items)
+    expect([...shuffled].sort((a, b) => a - b)).toEqual(items)
   })
 })

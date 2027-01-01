@@ -21,8 +21,8 @@ export function Results({ map, result, seats, company = (color) => <CompanyBadge
     <section className="results" aria-label="Итоги">
       <h1>{winners.length === 1 ? `Победа: ${winners[0]}` : `Общая победа: ${winners.join(', ')}`}</h1>
       <div className="results-players">
-        {result.players
-          .toSorted((a, b) => b.total - a.total)
+        {[...result.players]
+          .sort((a, b) => b.total - a.total)
           .map((player) => (
             <article key={player.playerId} className="panel">
               <h2>

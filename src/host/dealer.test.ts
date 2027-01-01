@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Action } from '../engine/index.ts'
-import { readPrivateSnapshot, readPublicView, type PrivateSnapshot } from '../net/schema.ts'
+import { readPrivateSnapshot, readPublicView, readSecretRecord, type PrivateSnapshot } from '../net/schema.ts'
 import { createBrowser } from '../net/testing/browser.ts'
 import type { Versioned } from '../net/transport.ts'
 import { createDealer, type Dealer, type TableSnapshot } from './dealer.ts'
@@ -176,15 +176,28 @@ describe('intents', () => {
     expect([table.table.rev, other.rev]).toEqual([3, 3])
   })
 
-  it('refuses stale, future and repeated intents', async () => {
+  it('refuses stale and future intents', async () => {
     const { mover } = await playingTable()
-    expect(await mover.send({ type: 'loadBlind' }, 3, 'once')).toBeNull()
+    expect(await mover.send({ type: 'loadBlind' }, 3)).toBeNull()
     await vi.waitFor(() => expect(mover.rev).toBe(4))
     expect(await mover.send({ type: 'loadBlind' }, 3)).toBe('stale')
     expect(await mover.send({ type: 'loadBlind' }, 99)).toBe('stale')
-    await mover.room.sendIntent({ intentId: 'once', expectedRev: 3, action: { type: 'loadBlind' } })
-    await vi.waitFor(() => expect(mover.snapshot().reply).toEqual({ intentId: 'once', refusal: 'stale' }))
     expect(mover.snapshot().view.hand).toHaveLength(7)
+  })
+
+  it('applies an intent delivered twice only once and keeps the first answer', async () => {
+    const { table, mover, other } = await playingTable()
+    expect(await mover.send({ type: 'loadBlind' }, 3, 'once')).toBeNull()
+    // Firebase sends a write again when the connection drops before the confirmation.
+    await mover.room.sendIntent({ intentId: 'once', expectedRev: 3, action: { type: 'loadBlind' } })
+    // The table handles intents in order, so an answer to this one means that the repeated one is done.
+    expect(await other.send({ type: 'loadBlind' })).toBe('not-your-turn')
+    let left = -1
+    table.room.watchIntents((pending) => (left = pending.length))
+    expect(left).toBe(0)
+    const stored = readSecretRecord((await table.room.readSecret())?.json ?? null)
+    expect(stored?.replies[mover.uid]).toEqual({ intentId: 'once', refusal: null })
+    expect([table.table.rev, mover.snapshot().view.hand.length]).toEqual([4, 7])
   })
 
   it('refuses garbage and removes every handled intent', async () => {
