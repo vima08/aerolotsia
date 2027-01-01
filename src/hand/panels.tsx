@@ -53,19 +53,24 @@ export function RoutePanel({ route, option, hand, onSend, onClose }: RoutePanelP
     if (route.cargo === 'mixed') return 1
     return kind === route.cargo ? cost : 0
   }
+  const note = (kind: Card, held: number) =>
+    route.cargo === 'mixed' && kind !== 'gas' && held > 1 ? `В руке ${held}, но подходит только одна` : null
+  // The same for the whole time the panel is open, so that the buttons never move under the thumb.
+  const canSwap = CARDS.reduce((sum, kind) => sum + Math.min(limit(kind), hand.filter((card) => card === kind).length), 0) > cost
   return (
     <section className="panel sheet" aria-label="Оплата маршрута">
       <h2>{pathName(route)}</h2>
       <p>
         <CargoIcon kind={route.cargo} /> Цена: {cardsText(cost)}
         {option.secondBoard && ', второй борт'}.{' '}
-        {route.cargo === 'mixed' ? 'Все карты разных видов.' : `Груз: ${CARGO[route.cargo].name.toLowerCase()}.`} Газ заменяет любую.
+        {route.cargo === 'mixed' ? 'Все карты должны быть разных видов.' : `Груз: ${CARGO[route.cargo].name.toLowerCase()}.`} Газ заменяет любую.
       </p>
       {option.blocked ? (
         <p className="error">{REFUSAL_TEXT[option.blocked]}</p>
       ) : (
         <>
-          <CardPicker hand={hand} picked={payment} target={cost} limit={limit} onChange={setPayment} />
+          {canSwap && <p className="hint">Карты уже выбраны. Чтобы заменить одну, сначала уберите её кнопкой «−».</p>}
+          <CardPicker hand={hand} picked={payment} target={cost} limit={limit} note={note} onChange={setPayment} />
           <button
             className="button"
             type="button"

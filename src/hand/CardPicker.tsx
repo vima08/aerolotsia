@@ -9,19 +9,23 @@ interface Props {
   target: number
   /** The most cards of one kind that make sense here. */
   limit?: (kind: Card) => number
+  /** Explains a limit that the player could take for a mistake. */
+  note?: (kind: Card, held: number) => string | null
   onChange: (picked: Card[]) => void
 }
 
 /** Cards of one kind are the same, so the player picks amounts instead of single cards. */
-export function CardPicker({ hand, picked, target, limit = () => Infinity, onChange }: Props) {
+export function CardPicker({ hand, picked, target, limit = () => Infinity, note, onChange }: Props) {
   const amount = (cards: readonly Card[], kind: Card) => cards.filter((card) => card === kind).length
   return (
     <ul className="picker">
       {CARDS.map((kind) => {
-        const available = Math.min(limit(kind), amount(hand, kind))
+        const held = amount(hand, kind)
+        const available = Math.min(limit(kind), held)
         const chosen = amount(picked, kind)
         if (available === 0) return null
         const { name } = CARGO[kind]
+        const explanation = note?.(kind, held)
         return (
           <li key={kind}>
             <CargoIcon kind={kind} size={28} />
@@ -45,6 +49,7 @@ export function CardPicker({ hand, picked, target, limit = () => Infinity, onCha
             >
               +
             </button>
+            {explanation && <small>{explanation}</small>}
           </li>
         )
       })}

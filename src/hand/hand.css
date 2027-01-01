@@ -251,6 +251,22 @@
   padding: 3px 0;
 }
 
+@media (max-width: 350px) {
+  .picker li {
+    grid-template-columns: 28px 1fr 44px 46px 44px;
+    gap: 6px;
+  }
+}
+
+.picker small {
+  grid-column: 2 / -1;
+  margin: -6px 0 8px;
+}
+
+.hint {
+  font-size: 14px;
+}
+
 .picker output {
   text-align: center;
 }
