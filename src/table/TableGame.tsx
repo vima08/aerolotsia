@@ -21,7 +21,7 @@ interface PlayfieldProps {
   log: readonly string[]
 }
 
-export function TableGame({ onNewGame, ...props }: PlayfieldProps & { onNewGame: (map: MapId) => void }) {
+export function TableGame({ onNewGame, onSeats, ...props }: PlayfieldProps & { onNewGame: (map: MapId) => void; onSeats: () => void }) {
   const { game, seats } = props
   const [chosen, setChosen] = useState<MapId | null>(null)
   if (game.result) {
@@ -34,6 +34,9 @@ export function TableGame({ onNewGame, ...props }: PlayfieldProps & { onNewGame:
           <MapChoice value={map} players={players} onChange={setChosen} />
           <button className="button" type="button" onClick={() => onNewGame(map)}>
             Новая партия
+          </button>
+          <button className="button button-quiet" type="button" onClick={onSeats}>
+            Сменить состав
           </button>
         </div>
       </main>

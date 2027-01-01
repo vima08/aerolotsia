@@ -395,6 +395,14 @@
   padding-inline: 0.7em;
 }
 
+.add-bot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+}
+
 .map-choice {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));

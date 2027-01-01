@@ -3,7 +3,7 @@
 import { fullContent } from '../src/content/full.ts'
 import { prototypeContent } from '../src/content/prototype.ts'
 import { createEngine, type Balance, type Content, type GameEvent } from '../src/engine/index.ts'
-import { planAction } from '../src/engine/testing/planner.ts'
+import { planAction } from '../src/bots/planner.ts'
 
 const GAMES = Number(process.argv[2] ?? 200)
 

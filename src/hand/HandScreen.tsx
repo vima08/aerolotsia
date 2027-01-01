@@ -1,4 +1,5 @@
 import { use, useEffect, useMemo } from 'react'
+import { isBot } from '../bots/seats.ts'
 import { MAX_PLAYERS } from '../content/maps.ts'
 import { connecting } from '../net/index.ts'
 import { readPrivateSnapshot, readPublicView } from '../net/schema.ts'
@@ -75,6 +76,7 @@ function HandRoom({ transport, code }: { transport: Transport; code: string }) {
       return (
         <Notice title="Мест нет">
           <p>За столом уже {plural(MAX_PLAYERS, 'игрок', 'игрока', 'игроков')}.</p>
+          {Object.keys(seats).some(isBot) && <p>Один из них — бот: уберите его на столе, и место освободится.</p>}
         </Notice>
       )
     }

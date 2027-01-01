@@ -1,4 +1,8 @@
+import { chooseBotAction, simplestAction } from '../bots/bot.ts'
+import { botLevel, isBot } from '../bots/seats.ts'
+import { MAPS } from '../content/maps.ts'
 import type { GameEvent, MapId, PublicView, Seed } from '../engine/index.ts'
+import { createRng } from '../engine/rng.ts'
 import { readIntent, readSecretRecord, type PrivateSnapshot, type Refusal, type Reply, type SecretRecord } from '../net/schema.ts'
 import { COMPANY_COUNT, type Claims, type HostRoom, type PendingIntent, type Publication, type Seats, type Unsubscribe, type Versioned } from '../net/transport.ts'
 import { engines } from './engines.ts'
@@ -20,6 +24,8 @@ export interface DealerOptions {
   newSeed: () => Seed
   onChange: (snapshot: TableSnapshot) => void
   onError: (error: unknown) => void
+  /** Milliseconds before every move of a bot, so that people can follow. */
+  botPause?: number
 }
 
 export interface Dealer {
@@ -39,7 +45,7 @@ export function seatOrder(seats: Seats): string[] {
 }
 
 /** The only place that changes the game. Steps run strictly one after another. */
-export function createDealer({ room, session, newSeed, onChange, onError }: DealerOptions): Dealer {
+export function createDealer({ room, session, newSeed, onChange, onError, botPause = 1300 }: DealerOptions): Dealer {
   let rev = 0
   let record: SecretRecord | null = null
   let seats: Seats = {}
@@ -48,6 +54,9 @@ export function createDealer({ room, session, newSeed, onChange, onError }: Deal
   let closed = false
   const subscriptions: Unsubscribe[] = []
   const queued = new Set<string>()
+  /** Only for the whims of bots: the game has its own generator in the state. */
+  const whims = createRng(newSeed())
+  let botTimer: ReturnType<typeof setTimeout> | undefined
 
   const emit = () => {
     if (!closed) onChange({ rev, seats, game: record && engines[record.state.map].publicView(record.state), events, claims })
@@ -78,7 +87,8 @@ export function createDealer({ room, session, newSeed, onChange, onError }: Deal
       public: pack(engines[next.state.map].publicView(next.state), nextRev),
       private: Object.fromEntries([
         ...leaving.map((uid) => [uid, null] as const),
-        ...next.state.playerOrder.map((uid) => [uid, privateNode(next, uid, nextRev)] as const),
+        // Bots live here and read nothing.
+        ...next.state.playerOrder.filter((uid) => !isBot(uid)).map((uid) => [uid, privateNode(next, uid, nextRev)] as const),
       ]),
       ...extra,
     })
@@ -87,6 +97,40 @@ export function createDealer({ room, session, newSeed, onChange, onError }: Deal
     record = next
     events = nextEvents.filter(({ visibility }) => visibility === 'public')
     emit()
+    wakeBot()
+  }
+
+  /** Lets the bot whose move it is think for a moment. Every step of the game starts the wait anew. */
+  function wakeBot() {
+    clearTimeout(botTimer)
+    if (!record || closed) return
+    const { players, turn } = engines[record.state.map].publicView(record.state)
+    const bot = players.find(({ id, choosingContracts }) => choosingContracts && isBot(id))?.id ?? turn?.playerId
+    if (bot === undefined || !isBot(bot)) return
+    const at = rev
+    botTimer = setTimeout(() => void enqueue(() => moveBot(bot, at)), botPause)
+  }
+
+  async function moveBot(bot: string, at: number) {
+    // The game has moved on while this was waiting in the queue, and the bot has been woken again.
+    if (!record || rev !== at) return
+    const { state } = record
+    const engine = engines[state.map]
+    const own = engine.privateView(state, bot)
+    const think = () => {
+      try {
+        const action = chooseBotAction(MAPS[state.map], botLevel(bot) ?? 'medium', engine.publicView(state), own, whims)
+        return engine.applyAction(state, bot, action)
+      } catch (error) {
+        console.error(error)
+        return null
+      }
+    }
+    // A mistake in a bot must not stop the party: it plays something simple instead.
+    let result = think()
+    if (!result?.ok) result = engine.applyAction(state, bot, simplestAction(own))
+    if (!result.ok) throw new Error(`The bot has no move: ${result.reason}`)
+    await commit({ ...record, state: result.state }, result.events)
   }
 
   /** Answers the player without a new revision: the game has not changed. */
@@ -133,7 +177,7 @@ export function createDealer({ room, session, newSeed, onChange, onError }: Deal
   /** Keeps the claims that make sense and turns the others down, so that no phone waits for nothing. */
   function sortClaims(all: Claims) {
     const players = record?.state.players ?? {}
-    const valid = ([uid, playerId]: [string, string]) => Object.hasOwn(players, playerId) && !Object.hasOwn(players, uid)
+    const valid = ([uid, playerId]: [string, string]) => Object.hasOwn(players, playerId) && !isBot(playerId) && !Object.hasOwn(players, uid)
     claims = Object.fromEntries(Object.entries(all).filter(valid))
     for (const uid of Object.keys(all)) {
       if (!Object.hasOwn(claims, uid)) void room.dropClaim(uid).catch(onError)
@@ -191,10 +235,12 @@ export function createDealer({ room, session, newSeed, onChange, onError }: Deal
         }
       }),
     )
+    wakeBot()
   })
 
   function close() {
     closed = true
+    clearTimeout(botTimer)
     for (const unsubscribe of subscriptions.splice(0)) unsubscribe()
   }
 

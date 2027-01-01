@@ -1,3 +1,4 @@
+import type { BotLevel } from '../bots/seats.ts'
 import { MAP_IDS, MAPS } from '../content/maps.ts'
 import type { Axis, Card, Contract, MapId, Route } from '../engine/index.ts'
 import type { Refusal } from '../net/schema.ts'
@@ -28,6 +29,8 @@ export const COMPANY_NAMES = ['Полоса', 'Ромб', 'Чешуя', 'Точ�
 export const AXIS_ANGLES: Readonly<Record<Axis, number>> = { EW: 0, 'NE-SW': -45, NS: 90, 'NW-SE': 45 }
 
 export const MAP_NAMES: Readonly<Record<MapId, string>> = { small: 'Малая', full: 'Полная' }
+
+export const BOT_LEVEL_NAMES: Readonly<Record<BotLevel, string>> = { easy: 'Лёгкий', medium: 'Средний' }
 
 /** An island has the same name on every map. */
 const islandNames = new Map(MAP_IDS.flatMap((map) => MAPS[map].islands.map(({ id, name }) => [id, name])))

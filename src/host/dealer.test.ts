@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { chooseBotAction } from '../bots/bot.ts'
 import type { Action } from '../engine/index.ts'
 import { readPrivateSnapshot, readPublicView, readSecretRecord, type PrivateSnapshot } from '../net/schema.ts'
 import { createBrowser } from '../net/testing/browser.ts'
 import type { Versioned } from '../net/transport.ts'
 import { createDealer, type Dealer, type TableSnapshot } from './dealer.ts'
+
+vi.mock('../bots/bot.ts', { spy: true })
 
 const CODE = '123456'
 
@@ -18,6 +21,7 @@ async function openTable(browser = createBrowser(), session = 's1') {
       room,
       session: as,
       newSeed: () => [1, 2, 3, 4],
+      botPause: 0,
       onChange: (next) => (snapshot = next),
       onError: (error) => errors.push(error),
     })
@@ -217,6 +221,100 @@ describe('intents', () => {
     await vi.waitFor(() => expect(left).toBe(0))
     expect(table.table.rev).toBe(3)
     expect(eve.node).toBeNull()
+  })
+})
+
+describe('bots', () => {
+  const EASY = 'bot-easy-0'
+  const MEDIUM = 'bot-medium-1'
+
+  async function startWithBots() {
+    const table = await openTable()
+    await table.room.addSeat(EASY, { name: 'Бот Штурман', color: 1 })
+    await table.room.addSeat(MEDIUM, { name: 'Бот Боцман', color: 2 })
+    const ann = await sitDown(table, 'ann', 0)
+    await vi.waitFor(() => expect(Object.keys(table.table.seats)).toHaveLength(3))
+    await table.dealer.startGame('small')
+    return { table, ann }
+  }
+
+  /** ann only loads blind and passes; the table may be reloaded before each of her moves. */
+  async function playToTheEnd({ table, ann }: Awaited<ReturnType<typeof startWithBots>>, reload = () => {}) {
+    await vi.waitFor(() => expect(ann.node).not.toBeNull())
+    for (let move = 0; ; move++) {
+      expect(move).toBeLessThan(40)
+      reload()
+      await vi.waitFor(() => {
+        const { game, rev } = table.table
+        expect(ann.rev).toBe(rev)
+        expect(game?.phase === 'finished' || game?.turn?.playerId === 'ann' || ann.snapshot().view.offer !== null).toBe(true)
+      })
+      if (table.table.game?.phase === 'finished') break
+      const { offer, options, hand } = ann.snapshot().view
+      const action: Action = offer
+        ? { type: 'chooseContracts', keep: offer.contracts }
+        : options.loadBlind === null
+          ? { type: 'loadBlind' }
+          : { type: 'endTurn', discard: hand.slice(0, options.endTurn.discardCount) }
+      // A bot choosing its contracts at the same moment does not make the choice of ann stale.
+      expect(await ann.send(action)).toBeNull()
+    }
+  }
+
+  it('play their turns to the end of the game without any phone', async () => {
+    const party = await startWithBots()
+    await playToTheEnd(party)
+    const { table } = party
+    expect(table.errors).toEqual([])
+    const result = table.table.game?.result
+    expect(result?.players).toHaveLength(3)
+    expect(result?.players.find(({ playerId }) => playerId === MEDIUM)?.routePoints).toBeGreaterThan(0)
+  })
+
+  it('go on after the table reloads at any moment', async () => {
+    const party = await startWithBots()
+    const { table } = party
+    let dealer = table.dealer
+    await playToTheEnd(party, () => {
+      dealer.close()
+      dealer = table.deal()
+    })
+    expect(table.errors).toEqual([])
+    expect(table.table.game?.result?.players).toHaveLength(3)
+  })
+
+  it('have their cards written nowhere but in the secret', async () => {
+    const { table } = await startWithBots()
+    const node = table.browser.tab(MEDIUM).transport.playerRoom(CODE)
+    let seen: Versioned | null = null
+    node.watchPrivate((value) => (seen = value))
+    expect(seen).toBeNull()
+  })
+
+  it('never give their seat to a phone', async () => {
+    const { table } = await startWithBots()
+    const room = table.browser.tab('new').transport.playerRoom(CODE)
+    let claim: string | null = null
+    room.watchClaim((value) => (claim = value))
+    await room.claimSeat(MEDIUM)
+    await vi.waitFor(() => expect(claim).toBeNull())
+    expect(table.table.claims).toEqual({})
+  })
+
+  it('play something simple when they fail to think', async () => {
+    const complain = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.mocked(chooseBotAction).mockImplementation(() => {
+      throw new Error('Broken bot')
+    })
+    onTestFinished(() => {
+      complain.mockRestore()
+      vi.mocked(chooseBotAction).mockReset()
+    })
+    const party = await startWithBots()
+    await playToTheEnd(party)
+    expect(complain).toHaveBeenCalled()
+    expect(party.table.errors).toEqual([])
+    expect(party.table.table.game?.result?.players).toHaveLength(3)
   })
 })
 

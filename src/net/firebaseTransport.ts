@@ -117,6 +117,7 @@ export function createFirebaseTransport(db: Database, uid: string): Transport {
           throw error
         }
       },
+      addSeat: (id, { name, color }) => set(at(code, `seats/${id}`), { name, color, online: true, joinedAt: serverTimestamp() }),
       setSeatColor: (id, color) => set(at(code, `seats/${id}/color`), color),
       removeSeat: (id) => remove(at(code, `seats/${id}`)),
       dropClaim: (id) => remove(at(code, `claims/${id}`)),

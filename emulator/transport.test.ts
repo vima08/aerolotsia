@@ -18,6 +18,7 @@ function openTable(session = 's1') {
     room,
     session,
     newSeed: () => [1, 2, 3, 4],
+    botPause: 0,
     onChange: (table) => (seen.table = table),
     onError: (error) => errors.push(error),
   })
@@ -61,6 +62,19 @@ describe('Firebase transport under the real rules', () => {
     const transport = createFirebaseTransport(emulator.as('host'), 'host')
     expect(await transport.createRoom(ROOM, 's1')).toBe(true)
     expect(await transport.createRoom(ROOM, 's2')).toBe(false)
+  })
+
+  it('lets the table seat a bot and play for it', async () => {
+    const transport = createFirebaseTransport(emulator.as('host'), 'host')
+    expect(await transport.createRoom(ROOM, 's1')).toBe(true)
+    const table = openTable()
+    const ann = await sitDown('ann', 0)
+    await table.room.addSeat('bot-medium-0', { name: 'Бот Штурман', color: 1 })
+    await vi.waitFor(() => expect(Object.keys(table.seen.table?.seats ?? {})).toHaveLength(2))
+    await table.dealer.startGame('small')
+    await vi.waitFor(() => expect(table.seen.table?.game?.players.find(({ id }) => id === 'bot-medium-0')?.choosingContracts).toBe(false))
+    await vi.waitFor(() => expect(ann.view().rev).toBe(2))
+    expect(table.errors).toEqual([])
   })
 
   it('carries a whole game to the score', { timeout: 40_000 }, async () => {

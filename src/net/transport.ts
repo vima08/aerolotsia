@@ -1,6 +1,6 @@
 import type { Action } from '../engine/index.ts'
 
-/** 2: a game may be played on the full map. Rooms of version 1 only have the small one and stay readable. */
+/** 2: a game may be played on the full map. 3: the last round refuses new contracts. Older rooms stay readable. */
 export const SCHEMA_VERSION = 3
 export const COMPANY_COUNT = 5
 
@@ -76,6 +76,8 @@ export interface HostRoom extends Room {
   stayOnline(session: string): Unsubscribe
   /** Resolves to `false`, changing nothing, when another session has taken over. */
   publish(session: string, publication: Publication): Promise<boolean>
+  /** For bots: people take their seats themselves. */
+  addSeat(uid: string, seat: { name: string; color: number }): Promise<void>
   setSeatColor(uid: string, color: number): Promise<void>
   removeSeat(uid: string): Promise<void>
   dropClaim(uid: string): Promise<void>

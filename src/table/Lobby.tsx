@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { botLevel, isBot, type BotSeat } from '../bots/seats.ts'
 import { MAPS } from '../content/maps.ts'
 import type { MapId } from '../engine/index.ts'
 import { seatOrder } from '../host/dealer.ts'
 import type { Seats, Transport } from '../net/transport.ts'
+import { BOT_LEVEL_NAMES } from '../shared/labels.ts'
 import { hashFor } from '../shared/route.ts'
+import { AddBot } from './AddBot.tsx'
 import { MapChoice } from './MapChoice.tsx'
 import { QrCode } from './QrCode.tsx'
 import { Ship } from './Ship.tsx'
@@ -14,15 +17,17 @@ interface Props {
   seats: Seats
   onStart: (map: MapId) => void
   onRemove: (uid: string) => void
+  onAddBot: (bot: BotSeat) => void
 }
 
-export function Lobby({ code, kind, seats, onStart, onRemove }: Props) {
+export function Lobby({ code, kind, seats, onStart, onRemove, onAddBot }: Props) {
   const [chosen, setChosen] = useState<MapId>('small')
   const players = seatOrder(seats)
   const map = players.length > MAPS.small.balance.maxPlayers ? 'full' : chosen
   const { minPlayers, maxPlayers } = MAPS[map].balance
   const site = window.location.origin + window.location.pathname
-  const canStart = players.length >= minPlayers && players.length <= maxPlayers
+  const people = players.some((uid) => !isBot(uid))
+  const canStart = people && players.length >= minPlayers && players.length <= maxPlayers
 
   return (
     <main className="lobby">
@@ -53,13 +58,14 @@ export function Lobby({ code, kind, seats, onStart, onRemove }: Props) {
         <ul className="players" aria-label="Игроки">
           {players.map((uid) => {
             const seat = seats[uid]
+            const level = botLevel(uid)
             return (
               seat && (
                 <li key={uid} className="panel">
                   <Ship color={seat.color} />
                   <strong>
                     {seat.name}
-                    {!seat.online && <em> не на связи</em>}
+                    {level ? <em> {BOT_LEVEL_NAMES[level].toLowerCase()}</em> : !seat.online && <em> не на связи</em>}
                   </strong>
                   <button className="button button-quiet" type="button" onClick={() => onRemove(uid)} aria-label={`Убрать: ${seat.name}`}>
                     Убрать
@@ -70,13 +76,16 @@ export function Lobby({ code, kind, seats, onStart, onRemove }: Props) {
           })}
         </ul>
 
+        <AddBot seats={seats} onAdd={onAddBot} />
         <MapChoice value={map} players={players.length} onChange={setChosen} />
         <button className="button" type="button" disabled={!canStart} onClick={() => onStart(map)}>
           Начать партию
         </button>
         {!canStart && (
           <p>
-            Нужно игроков: {minPlayers}–{maxPlayers}. Сейчас: {players.length}.
+            {people
+              ? `Нужно игроков: ${minPlayers}–${maxPlayers}, считая ботов. Сейчас: ${players.length}.`
+              : 'Нужен хотя бы один живой игрок.'}
           </p>
         )}
       </section>

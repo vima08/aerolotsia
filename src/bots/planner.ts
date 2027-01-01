@@ -1,7 +1,7 @@
-import { suggestPayment, without } from '../cards.ts'
-import { missedPenalty } from '../scoring.ts'
-import { ROTATION_STEP, turnAxis, windModifier } from '../wind.ts'
-import type { Action, Card, Content, ContractId, PrivateView, PublicView, Route, Rotation } from '../types.ts'
+import { suggestPayment, without } from '../engine/cards.ts'
+import { missedPenalty } from '../engine/scoring.ts'
+import { ROTATION_STEP, turnAxis, windModifier } from '../engine/wind.ts'
+import type { Action, Card, Content, ContractId, PrivateView, PublicView, Route, Rotation } from '../engine/index.ts'
 
 /** What a load brings on average, to turn the length of a plan into actions. */
 const CARDS_PER_LOAD = 3.2
@@ -10,7 +10,7 @@ const SPARE_FOR_CONTRACTS = 5
 
 /**
  * Plays to win: connects its contracts by the cheapest routes and loads the cargo they need.
- * Knows only what a real player sees. For measuring the balance, not for finding bugs.
+ * Knows only what a real player sees. Plays for the medium bot and measures the balance.
  */
 export function planAction(content: Content, table: PublicView, own: PrivateView): Action {
   const { balance } = content

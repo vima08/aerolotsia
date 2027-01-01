@@ -1,3 +1,4 @@
+import { isBot } from '../bots/seats.ts'
 import type { PublicView } from '../engine/index.ts'
 import type { PlayerRoom, Seats } from '../net/transport.ts'
 import { CompanyBadge } from '../shared/companies.tsx'
@@ -34,7 +35,8 @@ export function ReclaimSeat({ room, game, seats, claim }: Props) {
       {game.players.map(({ id }) => {
         const seat = seats[id]
         return (
-          seat && (
+          seat &&
+          !isBot(id) && (
             <button key={id} className="button reclaim" type="button" onClick={() => ask(id)}>
               <CompanyBadge color={seat.color} />
               {seat.name}

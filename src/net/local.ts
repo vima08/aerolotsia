@@ -102,6 +102,11 @@ export function createLocalTransport(store: LocalStore, uid: string, page: Event
         store.update(changes)
         return Promise.resolve(true)
       },
+      addSeat: (id, { name, color }) => {
+        const seat: Seat = { name, color, online: true, joinedAt: Date.now() }
+        store.update({ [at.seat(id)]: JSON.stringify(seat) })
+        return Promise.resolve()
+      },
       setSeatColor: (id, color) => {
         editSeat(id, { color })
         return Promise.resolve()

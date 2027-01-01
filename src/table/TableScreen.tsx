@@ -78,6 +78,8 @@ function ActiveTable({ transport, session, room, version }: TableProps & { room:
   const [snapshot, setSnapshot] = useState<TableSnapshot>()
   const [log, setLog] = useState<string[]>([])
   const [failure, setFailure] = useState<string | null>(null)
+  /** The finished game after which people chose to change who plays next. */
+  const [seatingAfter, setSeatingAfter] = useState<number | null>(null)
   const dealer = useRef<Dealer>(null)
 
   useEffect(() => rememberRoom('table', room.code), [room])
@@ -154,8 +156,16 @@ function ActiveTable({ transport, session, room, version }: TableProps & { room:
           </button>
         </div>
       ))}
-      {snapshot.game ? (
-        <TableGame rev={snapshot.rev} game={snapshot.game} events={snapshot.events} seats={snapshot.seats} log={log} onNewGame={(map) => void start(map)} />
+      {snapshot.game && seatingAfter !== snapshot.rev ? (
+        <TableGame
+          rev={snapshot.rev}
+          game={snapshot.game}
+          events={snapshot.events}
+          seats={snapshot.seats}
+          log={log}
+          onNewGame={(map) => void start(map)}
+          onSeats={() => setSeatingAfter(snapshot.rev)}
+        />
       ) : (
         <Lobby
           code={room.code}
@@ -163,6 +173,7 @@ function ActiveTable({ transport, session, room, version }: TableProps & { room:
           seats={snapshot.seats}
           onStart={(map) => void start(map)}
           onRemove={(uid) => void room.removeSeat(uid)}
+          onAddBot={({ id, ...seat }) => void room.addSeat(id, seat)}
         />
       )}
     </>
