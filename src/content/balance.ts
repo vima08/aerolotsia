@@ -32,6 +32,8 @@ export const prototypeBalance: Balance = {
 
   routePoints: { 2: 2, 3: 4, 4: 6, 5: 9 },
   sameSeasonBonus: 2,
+  missedStartingContract: 1 / 2,
+  missedDrawnContract: 1 / 4,
   networkBonus: 5,
 }
 

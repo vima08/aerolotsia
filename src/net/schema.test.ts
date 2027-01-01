@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { act, engine, newGame, passUntilRound, startedGame } from '../engine/testing/kit.ts'
+import { act, edit, engine, newGame, passUntilRound, startedGame } from '../engine/testing/kit.ts'
 import { readIntent, readPrivateSnapshot, readPublicView, readSecretRecord } from './schema.ts'
 
 const states = {
@@ -27,6 +27,14 @@ describe('stored documents', () => {
     expect(readSecretRecord(JSON.stringify({ startRev: 1, state, replies: {} }))?.state).toEqual(states.playing)
     const view = { ...engine.publicView(states.playing), map: undefined }
     expect(readPublicView(JSON.stringify(view))?.map).toBe('small')
+  })
+
+  it('without the time a contract was taken keep the penalty it was taken with', () => {
+    const state = edit(states.playing, (draft) => {
+      for (const player of Object.values(draft.players)) for (const held of player.contracts) Reflect.deleteProperty(held, 'drawn')
+    })
+    expect(JSON.stringify(state)).not.toContain('drawn')
+    expect(readSecretRecord(JSON.stringify({ startRev: 1, state, replies: {} }))?.state).toEqual(states.playing)
   })
 
   it('read as null when damaged', () => {

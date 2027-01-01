@@ -1,7 +1,7 @@
 import type { Action } from '../engine/index.ts'
 
 /** 2: a game may be played on the full map. Rooms of version 1 only have the small one and stay readable. */
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 export const COMPANY_COUNT = 5
 
 /** Stored as a string: Realtime Database would drop empty arrays and `null`. */

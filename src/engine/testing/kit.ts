@@ -88,8 +88,8 @@ export function withContracts(state: GameState, id: PlayerId, contracts: HeldCon
   })
 }
 
-export function open(id: string, season = 1): HeldContract {
-  return { id, season, completion: null }
+export function open(id: string, season = 1, drawn = false): HeldContract {
+  return { id, season, drawn, completion: null }
 }
 
 /** Ends the turn, dropping the first cards when the hand is over the limit. */

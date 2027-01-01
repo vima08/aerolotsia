@@ -1,4 +1,5 @@
 import { suggestPayment, without } from '../cards.ts'
+import { missedPenalty } from '../scoring.ts'
 import { ROTATION_STEP, turnAxis, windModifier } from '../wind.ts'
 import type { Action, Card, Content, ContractId, PrivateView, PublicView, Route, Rotation } from '../types.ts'
 
@@ -74,7 +75,10 @@ export function planAction(content: Content, table: PublicView, own: PrivateView
       rest.delete(best.id)
       gain += best.value
     }
-    for (const id of rest) gain -= Math.ceil((content.contracts.find((other) => other.id === id)?.value ?? 0) / 2)
+    for (const id of rest) {
+      const value = content.contracts.find((other) => other.id === id)?.value ?? 0
+      gain -= missedPenalty(balance, value, own.contracts.find((held) => held.id === id)?.drawn ?? table.phase !== 'setup')
+    }
     for (const route of planned) gain += balance.routePoints[route.length] ?? 0
     // A tight plan often fails, so spare actions are worth something too.
     return { planned, gain: gain + Math.max(0, actionsLeft - actionsFor(planned, hand.length)) * 1.2 }

@@ -78,8 +78,8 @@ describe('starting contracts', () => {
     expect(playerOf(next, 'ann').offer).toBeNull()
     expect(playerOf(next, 'ann').contracts).toEqual(
       expect.arrayContaining([
-        { id: a, season: 1, completion: null },
-        { id: c, season: 1, completion: null },
+        { id: a, season: 1, drawn: false, completion: null },
+        { id: c, season: 1, drawn: false, completion: null },
       ]),
     )
   })

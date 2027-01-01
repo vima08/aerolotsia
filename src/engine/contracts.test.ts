@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, GameState } from './index.ts'
-import { act, edit, eventTypes, open, passUntilRound, playerOf, refusal, startedGame, withContracts, withHand, withWind } from './testing/kit.ts'
+import { act, currentPlayer, edit, engine, eventTypes, open, passUntilRound, playerOf, refusal, startedGame, withContracts, withHand, withWind } from './testing/kit.ts'
 
 const claimTea = { type: 'claimRoute', routeId: 'kromka-fonar', payment: ['tea', 'tea', 'tea'] as Card[] } as const
 
@@ -49,7 +49,7 @@ describe('drawing contracts', () => {
     const drawn = act(startedGame(), 'ann', { type: 'drawContracts' }).state
     const [a = '', b = ''] = playerOf(drawn, 'ann').offer?.contracts ?? []
     const { state, events } = act(drawn, 'ann', { type: 'chooseContracts', keep: [b] })
-    expect(playerOf(state, 'ann').contracts.at(-1)).toEqual(open(b))
+    expect(playerOf(state, 'ann').contracts.at(-1)).toEqual(open(b, 1, true))
     expect(state.contractDeck.at(-1)).toBe(a)
     expect(state.turn?.actionsLeft).toBe(1)
     expect(events[0]).toEqual({ type: 'contractsChosen', visibility: 'public', playerId: 'ann', kept: 1, returned: 1 })
@@ -64,6 +64,17 @@ describe('drawing contracts', () => {
     expect(offer?.contracts).toHaveLength(1)
     const { state } = act(drawn, 'ann', { type: 'chooseContracts', keep: offer?.contracts ?? [] })
     expect(refusal(state, 'ann', { type: 'drawContracts' })).toBe('no-contracts-left')
+  })
+})
+
+describe('the last round', () => {
+  it('has no new contracts', () => {
+    const before = passUntilRound(startedGame(), 5)
+    expect(engine.privateView(before, currentPlayer(before)).options.drawContracts).toBeNull()
+    const last = passUntilRound(before, 6)
+    const id = currentPlayer(last)
+    expect(refusal(last, id, { type: 'drawContracts' })).toBe('last-round')
+    expect(engine.privateView(last, id).options.drawContracts).toBe('last-round')
   })
 })
 
@@ -92,7 +103,7 @@ describe('completing contracts', () => {
     })
     const drawn = act(onTop(connected, ['kromka-rog', 'kromka-chaika']), 'ann', { type: 'drawContracts' }).state
     const { state } = act(drawn, 'ann', { type: 'chooseContracts', keep: ['kromka-rog'] })
-    expect(playerOf(state, 'ann').contracts).toEqual([{ id: 'kromka-rog', season: 1, completion: 'plain' }])
+    expect(playerOf(state, 'ann').contracts).toEqual([{ id: 'kromka-rog', season: 1, drawn: true, completion: 'plain' }])
   })
 
   it('records the season in which a contract was drawn', () => {

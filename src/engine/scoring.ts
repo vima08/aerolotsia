@@ -1,5 +1,5 @@
 import { networksOf } from './network.ts'
-import type { Content, ContractResult, GameResult, GameState, HeldContract, PlayerId, PlayerResult } from './types.ts'
+import type { Balance, Content, ContractResult, GameResult, GameState, HeldContract, PlayerId, PlayerResult } from './types.ts'
 
 export function routePoints({ routes, balance }: Content, state: GameState, playerId: PlayerId): number {
   return routes
@@ -7,9 +7,14 @@ export function routePoints({ routes, balance }: Content, state: GameState, play
     .reduce((sum, { length }) => sum + (balance.routePoints[length] ?? 0), 0)
 }
 
-function scoreContract(content: Content, { id, completion }: HeldContract): ContractResult {
+/** Points lost when a contract is not completed by the end of the game. */
+export function missedPenalty(balance: Balance, value: number, drawn: boolean): number {
+  return Math.ceil(value * (drawn ? balance.missedDrawnContract : balance.missedStartingContract))
+}
+
+function scoreContract(content: Content, { id, drawn, completion }: HeldContract): ContractResult {
   const value = content.contracts.find((contract) => contract.id === id)?.value ?? 0
-  if (!completion) return { id, completion, points: -Math.ceil(value / 2) }
+  if (!completion) return { id, completion, points: -missedPenalty(content.balance, value, drawn) }
   return { id, completion, points: value + (completion === 'bonus' ? content.balance.sameSeasonBonus : 0) }
 }
 

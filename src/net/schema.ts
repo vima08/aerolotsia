@@ -31,7 +31,13 @@ const action: Schema<Action> = v.variant('type', [
 
 const intent: Schema<Intent> = v.object({ intentId: id, expectedRev: count, action })
 
-const heldContract: Schema<HeldContract> = v.object({ id, season: count, completion })
+const heldContract: Schema<HeldContract> = v.object({
+  id,
+  season: count,
+  /** Contracts saved before this field keep the penalty they were taken with. */
+  drawn: v.optional(v.boolean(), false),
+  completion,
+})
 const offer = v.nullable(v.object({ contracts: ids, minKept: count }))
 
 const result: Schema<GameResult> = v.object({
@@ -104,6 +110,7 @@ const REFUSALS = {
   'invalid-contract-choice': true,
   'too-few-contracts-kept': true,
   'no-contracts-left': true,
+  'last-round': true,
   'unknown-dock': true,
   'dock-empty': true,
   'no-cargo-left': true,

@@ -23,6 +23,7 @@ export function scramble(state: GameState, viewer?: PlayerId): GameState {
     player.contracts = contracts.splice(0, player.contracts.length).map((id) => ({
       id,
       season: 1 + randomInt(rng, 2),
+      drawn: randomInt(rng, 2) === 1,
       completion: completions[randomInt(rng, 3)] ?? null,
     }))
     if (player.offer) player.offer.contracts = contracts.splice(0, player.offer.contracts.length)

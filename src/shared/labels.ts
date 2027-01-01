@@ -56,6 +56,9 @@ export function plural(count: number, one: string, few: string, many: string): s
   return `${count} ${word}`
 }
 
+/** A minus sign as long as a plus. */
+export const signed = (points: number) => (points > 0 ? `+${points}` : String(points).replace('-', '−'))
+
 export const cardsText = (count: number) => plural(count, 'карта', 'карты', 'карт')
 
 export const REFUSAL_TEXT: Readonly<Record<Refusal, string>> = {
@@ -70,6 +73,7 @@ export const REFUSAL_TEXT: Readonly<Record<Refusal, string>> = {
   'invalid-contract-choice': 'Этих контрактов нет в предложенных',
   'too-few-contracts-kept': 'Нужно оставить больше контрактов',
   'no-contracts-left': 'Контракты закончились',
+  'last-round': 'В последнем раунде контракты не берут',
   'unknown-dock': 'Такого дока нет',
   'dock-empty': 'Док пуст',
   'no-cargo-left': 'Груз закончился',

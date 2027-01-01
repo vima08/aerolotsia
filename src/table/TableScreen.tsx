@@ -82,6 +82,10 @@ function ActiveTable({ transport, session, room, version }: TableProps & { room:
 
   useEffect(() => rememberRoom('table', room.code), [room])
   useEffect(preloadArt, [])
+  useEffect(() => {
+    // A room opened by an older version: phones that do not know the new data must reload first.
+    if (version < SCHEMA_VERSION) void room.claim(session).catch(console.error)
+  }, [room, session, version])
 
   useEffect(() => {
     let loggedRev = 0
@@ -128,8 +132,6 @@ function ActiveTable({ transport, session, room, version }: TableProps & { room:
 
   const start = async (map: MapId) => {
     setLog([])
-    // A room opened by the previous version: phones that do not know the new maps must reload first.
-    if (version < SCHEMA_VERSION) await room.claim(session)
     await dealer.current?.startGame(map)
   }
   return (

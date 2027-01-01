@@ -59,6 +59,9 @@ export interface Balance {
   readonly secondBoardCompensation: number
   readonly routePoints: Readonly<Record<number, number>>
   readonly sameSeasonBonus: number
+  /** Shares of the value lost for a missed contract, rounded up. */
+  readonly missedStartingContract: number
+  readonly missedDrawnContract: number
   readonly networkBonus: number
 }
 
@@ -83,6 +86,8 @@ export type Completion = 'bonus' | 'plain'
 export interface HeldContract {
   id: ContractId
   season: number
+  /** Taken during the game, not at the start: costs less when missed. */
+  drawn: boolean
   completion: Completion | null
 }
 
@@ -153,6 +158,7 @@ export type Reason =
   | 'invalid-contract-choice'
   | 'too-few-contracts-kept'
   | 'no-contracts-left'
+  | 'last-round'
   | 'unknown-dock'
   | 'dock-empty'
   | 'no-cargo-left'

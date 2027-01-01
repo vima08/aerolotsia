@@ -46,7 +46,11 @@ export function checkLoadBlind(content: Content, state: GameState, playerId: Pla
 }
 
 export function checkDrawContracts(content: Content, state: GameState, playerId: PlayerId): Reason | null {
-  return checkMainAction(content, state, playerId) ?? (state.contractDeck.length > 0 ? null : 'no-contracts-left')
+  const reason = checkMainAction(content, state, playerId)
+  if (reason) return reason
+  // Otherwise a spare last action is best spent on contracts that happen to be connected already.
+  if (state.round >= content.balance.rounds) return 'last-round'
+  return state.contractDeck.length > 0 ? null : 'no-contracts-left'
 }
 
 /** The price and availability of a route, before the player picks the exact cards. */

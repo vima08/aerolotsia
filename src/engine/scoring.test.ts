@@ -27,8 +27,8 @@ function resultOf(state: GameState, id: string) {
   return result
 }
 
-const done = (id: string, completion: 'plain' | 'bonus' = 'plain'): HeldContract => ({ id, season: 1, completion })
-const missed = (id: string): HeldContract => ({ id, season: 1, completion: null })
+const done = (id: string, completion: 'plain' | 'bonus' = 'plain'): HeldContract => ({ id, season: 1, drawn: false, completion })
+const missed = (id: string, drawn = false): HeldContract => ({ id, season: 1, drawn, completion: null })
 
 describe('scoring', () => {
   it('counts routes by their base length', () => {
@@ -51,6 +51,17 @@ describe('scoring', () => {
     // 6, 6 + 2, half of 7 rounded up, half of 8.
     expect(resultOf(state, 'ann').contracts.map(({ points }) => points)).toEqual([6, 8, -4, -4])
     expect(resultOf(state, 'ann')).toMatchObject({ completedContracts: 2, total: 6 })
+  })
+
+  it('takes only a quarter for a missed contract that was drawn during the game', () => {
+    const state = finish({ ann: { contracts: [missed('fonar-gnezdo', true), missed('sad-zvon', true), missed('chaika-sad', true)] }, bob: {} })
+    // Quarters of 6, 8 and 11, rounded up.
+    expect(resultOf(state, 'ann').contracts.map(({ points }) => points)).toEqual([-2, -2, -3])
+  })
+
+  it('gives the full value for a completed contract no matter when it was taken', () => {
+    const state = finish({ ann: { contracts: [{ ...done('kromka-rog'), drawn: true }, { ...done('fonar-gnezdo', 'bonus'), drawn: true }] }, bob: {} })
+    expect(resultOf(state, 'ann').contracts.map(({ points }) => points)).toEqual([6, 8])
   })
 
   it('gives 5 to the largest connected network, not to the largest number of routes', () => {

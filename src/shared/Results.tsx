@@ -2,9 +2,7 @@ import type { ReactNode } from 'react'
 import type { GameResult, MapId } from '../engine/index.ts'
 import type { Seats } from '../net/transport.ts'
 import { CompanyBadge } from './companies.tsx'
-import { findContract, pathName } from './labels.ts'
-
-const signed = (points: number) => (points > 0 ? `+${points}` : String(points).replace('-', '−'))
+import { findContract, pathName, signed } from './labels.ts'
 
 interface Props {
   map: MapId

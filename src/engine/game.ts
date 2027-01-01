@@ -199,11 +199,12 @@ class Move {
     const returned = offered.filter((id) => !keep.includes(id))
     const networks = networksOf(this.content, this.state, this.playerId)
     const season = seasonOf(this.content, this.state.round)
+    const drawn = this.state.phase !== 'setup'
     this.player.offer = null
     this.state.contractDeck.push(...returned)
     for (const id of keep) {
       // Already connected on arrival: worth its value, but not the season bonus.
-      this.player.contracts.push({ id, season, completion: this.connects(networks, id) ? 'plain' : null })
+      this.player.contracts.push({ id, season, drawn, completion: this.connects(networks, id) ? 'plain' : null })
     }
     this.events.push({
       type: 'contractsChosen',
