@@ -105,7 +105,7 @@ export function createDealer({ room, session, newSeed, onChange, onError, botPau
     wakeBot()
   }
 
-  /** Lets the bot whose move it is think for a moment. Every step of the game starts the wait anew. */
+  /** Lets the bot whose move it is think. Every step of the game starts the wait anew. */
   function wakeBot() {
     clearTimeout(botTimer)
     if (!record || closed) return
@@ -114,15 +114,18 @@ export function createDealer({ room, session, newSeed, onChange, onError, botPau
     if (bot === undefined || !isBot(bot)) return
     const at = rev
     const { state } = record
-    const act = (action: Action | null) => void enqueue(() => moveBot(bot, at, action))
+    const started = performance.now()
+    // The bot thinks during the pause, and the move waits for its end.
+    const act = (action: Action | null) => {
+      botTimer = setTimeout(() => void enqueue(() => moveBot(bot, at, action)), Math.max(0, started + botPause - performance.now()))
+    }
     const think = () => {
       const engine = engines[state.map]
       const thought = chooseBotAction(MAPS[state.map], botLevel(bot) ?? 'medium', engine.publicView(state), engine.privateView(state, bot), whims)
-      const deadline = performance.now() + THINKING_LIMIT
       const goOn = () => {
         const pause = performance.now() + THINKING_SLICE
         for (let now = 0; now < pause; now = performance.now()) {
-          const step = thought.next(now > deadline)
+          const step = thought.next(now > started + THINKING_LIMIT)
           if (step.done) return act(step.value)
         }
         botTimer = setTimeout(guard(goOn), 0)
@@ -138,7 +141,7 @@ export function createDealer({ room, session, newSeed, onChange, onError, botPau
         act(null)
       }
     }
-    botTimer = setTimeout(guard(think), botPause)
+    botTimer = setTimeout(guard(think), 0)
   }
 
   async function moveBot(bot: string, at: number, action: Action | null) {
