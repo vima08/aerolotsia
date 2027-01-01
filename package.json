@@ -14,6 +14,7 @@
     "typecheck": "tsc -b",
     "test": "node scripts/vitest.mjs run",
     "balance": "node scripts/balance.ts",
+    "levels": "node scripts/levels.ts",
     "test:watch": "node scripts/vitest.mjs",
     "test:e2e": "playwright test",
     "test:firebase": "npx --yes firebase-tools@16.0.1 emulators:exec --project demo-aerolotsia --only auth,database \"npm run test:firebase:inside\"",
