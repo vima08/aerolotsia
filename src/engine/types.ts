@@ -241,7 +241,8 @@ export interface PublicView {
   wind: Axis
   /** The wind of the next round, `null` in the last one. */
   forecast: Axis | null
-  turn: { playerId: PlayerId; actionsLeft: number; vaneUsed: boolean } | null
+  /** `position` is the place in the order of this round, from 0. */
+  turn: { playerId: PlayerId; position: number; actionsLeft: number; vaneUsed: boolean } | null
   players: PublicPlayer[]
   docks: Card[][]
   deckCount: number

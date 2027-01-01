@@ -14,7 +14,7 @@ describe('public view', () => {
       { id: 'bob', handCount: 4, contractCount: 3, choosingContracts: false, routePoints: 0 },
     ])
     expect(view).toMatchObject({ deckCount: 82 - 8 - 6, contractDeckCount: 8, rounds: 6, result: null })
-    expect(view.turn).toEqual({ playerId: 'ann', actionsLeft: 2, vaneUsed: false })
+    expect(view.turn).toEqual({ playerId: 'ann', position: 0, actionsLeft: 2, vaneUsed: false })
   })
 
   it('shows who is still choosing contracts', () => {

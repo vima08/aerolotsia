@@ -65,12 +65,39 @@ export function renamePlayer(state: GameState, from: PlayerId, to: PlayerId): Ga
   return next
 }
 
+/** What `structuredClone` would give, many times faster: a thinking bot plays thousands of moves. */
+function copyState(state: GameState): GameState {
+  const players: GameState['players'] = {}
+  for (const id of Object.keys(state.players)) {
+    const { hand, contracts, offer } = requirePlayer(state, id)
+    players[id] = {
+      hand: [...hand],
+      contracts: contracts.map((held) => ({ ...held })),
+      offer: offer && { ...offer, contracts: [...offer.contracts] },
+    }
+  }
+  return {
+    ...state,
+    rng: [...state.rng],
+    playerOrder: [...state.playerOrder],
+    players,
+    turn: state.turn && { ...state.turn },
+    deck: [...state.deck],
+    discard: [...state.discard],
+    docks: state.docks.map((cards) => [...cards]),
+    windDeck: [...state.windDeck],
+    routes: Object.fromEntries(Object.entries(state.routes).map(([id, owners]) => [id, [...owners]])),
+    contractDeck: [...state.contractDeck],
+    result: state.result && structuredClone(state.result),
+  }
+}
+
 /** Never changes `state`: a refused action has no effect, an accepted one returns a new state. */
 export function applyAction(content: Content, state: GameState, playerId: PlayerId, action: Action): ApplyResult {
   const reason = checkAction(content, state, playerId, action)
   if (reason) return { ok: false, reason }
 
-  const move = new Move(content, structuredClone(state), playerId)
+  const move = new Move(content, copyState(state), playerId)
   move.run(action)
   return { ok: true, state: move.state, events: move.events }
 }

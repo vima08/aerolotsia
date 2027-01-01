@@ -39,6 +39,7 @@ export function isValidPayment(cargo: Route['cargo'], cost: number, payment: rea
 
 /** The payment that spends the least gas, or `null` when the hand is not enough. */
 export function suggestPayment(cargo: Route['cargo'], cost: number, hand: readonly Card[]): Card[] | null {
+  if (hand.length < cost) return null
   const amount = (card: Card) => hand.filter((held) => held === card).length
   const suitable: Card[] =
     cargo === 'mixed'

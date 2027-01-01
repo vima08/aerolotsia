@@ -83,7 +83,10 @@ const publicView: Schema<PublicView> = v.object({
   season: count,
   wind: axis,
   forecast: v.nullable(axis),
-  turn: v.nullable(v.object({ playerId: id, actionsLeft: count, vaneUsed: v.boolean() })),
+  turn: v.nullable(
+    // A table that has not been refreshed yet sends no position.
+    v.object({ playerId: id, position: v.optional(count, 0), actionsLeft: count, vaneUsed: v.boolean() }),
+  ),
   players: v.array(
     v.object({ id, handCount: count, contractCount: count, choosingContracts: v.boolean(), routePoints: integer }),
   ),

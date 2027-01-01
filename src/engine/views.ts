@@ -29,7 +29,7 @@ export function publicView(content: Content, state: GameState): PublicView {
     forecast: state.windDeck[state.round] ?? null,
     turn:
       state.turn && playerId !== null
-        ? { playerId, actionsLeft: state.turn.actionsLeft, vaneUsed: state.turn.vaneUsed }
+        ? { playerId, position: state.turn.position, actionsLeft: state.turn.actionsLeft, vaneUsed: state.turn.vaneUsed }
         : null,
     players: state.playerOrder.map((id) => {
       const { hand, contracts, offer } = requirePlayer(state, id)
