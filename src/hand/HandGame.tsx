@@ -133,7 +133,7 @@ export function HandGame({ room, seats, game, rev, own, link }: Props) {
 
       {/* The keys drop a half-made choice whenever the table changes. */}
       <fieldset ref={controls} className="hand-controls" disabled={busy || link !== 'ready'}>
-        {offer && <ContractChoice key={offer.contracts.join()} map={game.map} offer={offer} onSend={send} />}
+        {offer && <ContractChoice key={offer.contracts.join()} game={game} offer={offer} onSend={send} />}
         {route && routeOption && (
           <RoutePanel key={`${route.id}-${rev}`} route={route} option={routeOption} hand={hand} onSend={send} onClose={() => setPanel(null)} />
         )}

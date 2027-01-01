@@ -145,6 +145,21 @@
   margin-left: auto;
 }
 
+.choices input {
+  flex: none;
+}
+
+.stakes {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  margin-left: auto;
+}
+
+.stakes small {
+  white-space: nowrap;
+}
+
 .contracts li[data-completed='true'] {
   color: #b9e0a5;
 }

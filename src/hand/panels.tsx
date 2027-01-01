@@ -1,21 +1,30 @@
 import { useState } from 'react'
-import type { Action, Axis, Card, ContractOffer, MapId, Route, RouteOption } from '../engine/index.ts'
+import type { Action, Axis, Card, ContractOffer, PublicView, Route, RouteOption } from '../engine/index.ts'
+import { MAPS } from '../content/maps.ts'
+import { missedPenalty } from '../engine/scoring.ts'
 import { turnAxis } from '../engine/wind.ts'
-import { AXIS_NAMES, CARDS, CARGO, REFUSAL_TEXT, cardsText, findContract, pathName } from '../shared/labels.ts'
+import { AXIS_NAMES, CARDS, CARGO, REFUSAL_TEXT, cardsText, findContract, pathName, plural, signed } from '../shared/labels.ts'
 import { WindAxis } from '../shared/WindAxis.tsx'
 import { CargoIcon } from '../shared/CargoIcon.tsx'
 import { CardPicker } from './CardPicker.tsx'
 
 type Send = (action: Action) => void
 
-export function ContractChoice({ map, offer, onSend }: { map: MapId; offer: ContractOffer; onSend: Send }) {
+export function ContractChoice({ game, offer, onSend }: { game: PublicView; offer: ContractOffer; onSend: Send }) {
+  const { map, phase, round, rounds } = game
+  const drawn = phase !== 'setup'
+  // Every player has one turn a round, and the contracts are drawn during the player's own turn.
+  const turnsLeft = plural(rounds - round + 1, 'ход', 'хода', 'ходов')
   const [keep, setKeep] = useState<string[]>(offer.contracts)
   const toggle = (id: string) => setKeep(keep.includes(id) ? keep.filter((other) => other !== id) : [...keep, id])
   const missing = offer.minKept - keep.length
   return (
     <section className="panel" aria-label="Выбор контрактов">
       <h2>Какие контракты оставить?</h2>
-      <p>Не меньше {offer.minKept}. Невыполненный контракт отнимет половину своей ценности.</p>
+      <p>
+        Не меньше {offer.minKept}. До конца партии у вас {turnsLeft}
+        {drawn && ', считая этот'}.
+      </p>
       <ul className="choices">
         {offer.contracts.map((id) => {
           const contract = findContract(map, id)
@@ -24,7 +33,12 @@ export function ContractChoice({ map, offer, onSend }: { map: MapId; offer: Cont
               <label>
                 <input type="checkbox" checked={keep.includes(id)} onChange={() => toggle(id)} />
                 <span>{contract ? pathName(contract) : id}</span>
-                <strong>{contract?.value}</strong>
+                {contract && (
+                  <span className="stakes">
+                    <strong>{signed(contract.value)}</strong>
+                    <small>не успеть: {signed(-missedPenalty(MAPS[map].balance, contract.value, drawn))}</small>
+                  </span>
+                )}
               </label>
             </li>
           )
